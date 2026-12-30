@@ -174,7 +174,7 @@
         <button type="button" class="timer-btn hidden" id="planTodayBtn" onclick="showSection('plan')">Plan today's Study</button>
       </div>
 
-      <!-- Pending Ended Study Sessions (stays until added to Study Progress) -->
+      <!-- Pending box kept hidden since all unconfirmed plans stay inside Planned Study Time -->
       <div id="pendingBox" class="card hidden" style="border:1.5px solid #F97316;padding:14px;">
         <h2 style="font-size:0.95rem;color:var(--primary-dark);margin-bottom:8px;">Session Finished &mdash; Add to Progress</h2>
         <div id="pendingList"></div>
@@ -200,7 +200,7 @@
         </div>
       </div>
 
-      <!-- 4. Planned Study Time (Upcoming only; auto-disappears once time is over) -->
+      <!-- 4. Planned Study Time (stays visible until student confirms & adds) -->
       <div class="card" style="padding:14px;">
         <h2 style="font-size:0.96rem;margin-bottom:10px;">Planned Study Time</h2>
         <div id="plannedList">
@@ -390,7 +390,8 @@
           return;
         }
 
-        studentSubjects = res.profile.subjects || [];
+        // Safety guard: filter out any stray ISO timestamp strings so timetable stays clean
+        studentSubjects = (res.profile.subjects || []).filter(s => !/\d{4}-\d{2}-\d{2}T/.test(s));
         sortedExams = sortSubjectsByExamDate(studentSubjects);
         studyPlans = Array.isArray(res.studyPlans) ? res.studyPlans : [];
 
@@ -456,43 +457,38 @@
       document.getElementById("planSubject").innerHTML = opts;
     }
 
-    // Separate upcoming plans vs ended-but-not-logged plans
+    // Keep ALL unconfirmed plans visible until user clicks "Confirm & Add"
     function renderPlansAndPending() {
       const nowMs = Date.now();
-      const upcoming = studyPlans.filter(p => !p.logged && planEndMs(p) > nowMs);
-      const pending = studyPlans.filter(p => !p.logged && planEndMs(p) <= nowMs);
+      const unlogged = studyPlans.filter(p => !p.logged);
 
       const plannedList = document.getElementById("plannedList");
-      if (!upcoming.length) {
+      if (!unlogged.length) {
         plannedList.innerHTML = `<p class="muted">No upcoming study sessions planned.</p>`;
       } else {
-        plannedList.innerHTML = upcoming.map(p => `
-          <div class="plan-item">
-            <div>
-              <strong>${p.subject}</strong> &middot; <span class="muted">${p.date}</span><br/>
-              <span style="font-size:0.8rem;color:var(--primary-dark);font-weight:700;">${p.start} &ndash; ${p.end}</span>
+        plannedList.innerHTML = unlogged.map(p => {
+          const isOver = planEndMs(p) <= nowMs;
+          return `
+            <div class="plan-item ${isOver ? "pending-item" : ""}">
+              <div>
+                <strong>${p.subject}</strong> &middot; <span class="muted">${p.date}</span><br/>
+                <span style="font-size:0.8rem;color:var(--primary-dark);font-weight:700;">
+                  ${p.start} &ndash; ${p.end} ${isOver ? "(Time finished — please confirm)" : ""}
+                </span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                ${isOver
+                  ? `<button type="button" class="btn btn-sm" onclick="addPendingToProgress('${p.id}')">Confirm &amp; Add</button>`
+                  : `<button class="plan-del" onclick="deletePlan('${p.id}')" title="Remove">&times;</button>`
+                }
+              </div>
             </div>
-            <button class="plan-del" onclick="deletePlan('${p.id}')" title="Remove">&times;</button>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
 
       const pendingBox = document.getElementById("pendingBox");
-      const pendingList = document.getElementById("pendingList");
-      if (!pending.length) {
-        pendingBox.classList.add("hidden");
-      } else {
-        pendingBox.classList.remove("hidden");
-        pendingList.innerHTML = pending.map(p => `
-          <div class="plan-item pending-item">
-            <div>
-              <strong>${p.subject}</strong> &middot; <span class="muted">${p.date}</span><br/>
-              <span style="font-size:0.78rem;color:var(--muted);">${p.start} &ndash; ${p.end}</span>
-            </div>
-            <button type="button" class="btn btn-sm" onclick="addPendingToProgress('${p.id}')">Add to study progress</button>
-          </div>
-        `).join("");
-      }
+      if (pendingBox) pendingBox.classList.add("hidden");
     }
 
     // Live Countdown Timer to next study session
