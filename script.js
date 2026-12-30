@@ -1,4 +1,4 @@
-// Replace with your deployed Google Apps Script Web App URL (/exec)
+// Deployed Google Apps Script Web App URL (/exec)
 const API_URL = "https://script.google.com/macros/s/AKfycbzadceE5vx9IFAWA-U1Zvq03_B5ZupqyxshBcsg8FasVBee2-lYj0nFoQV0zFZGE6GAdQ/exec";
 
 // Session expires every 4 days (in milliseconds)
@@ -89,4 +89,13 @@ function exportLogsToExcel(username, logs) {
   const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Date: "", Subject: "", Topic: "", Hours: 0, Status: "", Notes: "" }]);
   XLSX.utils.book_append_sheet(wb, ws, "Study_History");
   XLSX.writeFile(wb, `${username}_Study_Progress.xlsx`);
+}
+
+// Register Service Worker for PWA Installation
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.error("SW registration failed:", err);
+    });
+  });
 }
