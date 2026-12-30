@@ -10,15 +10,47 @@
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    /* Bigger Greeting */
-    .brand {
-      font-size: 1.55rem !important;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
+    .brand { font-size: 1.5rem !important; font-weight: 800; letter-spacing: -0.02em; }
     .brand-badge {
       font-size: 0.78rem;
-      padding: 4px 9px;
+      padding: 5px 10px;
+      cursor: pointer;
+      border: none;
+    }
+
+    /* Countdown Timer Hero Block */
+    .timer-card {
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 18px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(249, 115, 22, 0.25);
+    }
+    .timer-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.92;
+      font-weight: 700;
+    }
+    .timer-value {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 6px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-btn {
+      background: #fff;
+      color: #EA580C;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-top: 4px;
     }
 
     /* Compact Timetable Grid */
@@ -37,134 +69,12 @@
       border-radius: 10px;
       gap: 6px;
     }
-    .tt-pill-name {
-      font-weight: 700;
-      font-size: 0.84rem;
-      color: var(--text);
-      line-height: 1.2;
-    }
-    .tt-pill-date {
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
+    .tt-pill-name { font-weight: 700; font-size: 0.84rem; color: var(--text); line-height: 1.2; }
+    .tt-pill-date { font-size: 0.72rem; color: var(--muted); }
     .tt-pill-days {
-      font-size: 0.72rem;
-      font-weight: 800;
-      color: var(--primary-dark);
-      background: #fff;
-      border: 1px solid var(--primary-border);
-      padding: 3px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    /* Planned Study Banner above Timetable */
-    .plan-banner {
-      background: #FFF7ED;
-      border: 1.5px solid #FB923C;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-    }
-    .plan-banner-title {
-      font-size: 0.8rem;
-      font-weight: 800;
-      color: var(--primary-dark);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      margin-bottom: 8px;
-    }
-    .plan-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #fff;
-      border: 1px solid var(--primary-border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-      font-size: 0.88rem;
-    }
-    .plan-item:last-child { margin-bottom: 0; }
-    .plan-del {
-      background: none;
-      border: none;
-      color: var(--danger);
-      font-size: 1.1rem;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0 4px;
-    }
-
-    /* Calendar UI */
-    .cal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      text-align: center;
-    }
-    .cal-day-name {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--muted);
-      padding-bottom: 4px;
-    }
-    .cal-cell {
-      aspect-ratio: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1.5px solid transparent;
-      transition: 0.15s;
-      color: var(--text);
-      background: var(--surface);
-    }
-    .cal-cell.empty {
-      background: transparent;
-      cursor: default;
-    }
-    .cal-cell:hover:not(.empty) {
-      border-color: var(--primary);
-    }
-    /* Medium orange round highlight for exam dates */
-    .cal-cell.exam-day {
-      background: #FB923C;
-      color: #fff;
-      font-weight: 800;
-    }
-    .cal-cell.selected-day {
-      border-color: #C2410C;
-      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35);
-    }
-    .cal-cell.today-day {
-      border-color: var(--primary-dark);
-    }
-    .cal-legend {
-      display: flex;
-      gap: 14px;
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 10px;
-      align-items: center;
-    }
-    .legend-dot {
-      display: inline-block;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #FB923C;
-      margin-right: 5px;
-      vertical-align: middle;
+      font-size: 0.72rem; font-weight: 800; color: var(--primary-dark);
+      background: #fff; border: 1px solid var(--primary-border);
+      padding: 3px 7px; border-radius: 999px; white-space: nowrap;
     }
 
     /* Two-column stats */
@@ -172,47 +82,82 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
-      margin-top: 14px;
+      margin-bottom: 14px;
     }
 
-    /* Vibration Alert Toast */
-    .vibe-alert {
-      position: fixed;
-      bottom: 18px;
-      left: 16px;
-      right: 16px;
-      background: var(--primary-dark);
-      color: #fff;
-      padding: 14px 16px;
-      border-radius: 12px;
-      box-shadow: 0 8px 24px rgba(234, 88, 12, 0.35);
+    /* Planned & Completed-Pending Cards */
+    .plan-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      z-index: 999;
-      font-weight: 600;
+      background: var(--primary-light);
+      border: 1px solid var(--primary-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+    .plan-item:last-child { margin-bottom: 0; }
+    .pending-item {
+      background: #FFF7ED;
+      border: 1.5px solid #F97316;
+    }
+    .plan-del {
+      background: none; border: none; color: var(--danger);
+      font-size: 1.2rem; font-weight: 700; cursor: pointer; padding: 0 4px;
+    }
+
+    /* Calendar UI */
+    .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .cal-day-name { font-size: 0.72rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      border: 1.5px solid transparent; background: var(--surface); color: var(--text);
+    }
+    .cal-cell.empty { background: transparent; cursor: default; }
+    .cal-cell.exam-day { background: #FB923C; color: #fff; font-weight: 800; }
+    .cal-cell.selected-day { border-color: #C2410C; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35); }
+    .cal-cell.today-day { border-color: var(--primary-dark); }
+    .cal-legend { display: flex; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; align-items: center; }
+    .legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #FB923C; margin-right: 5px; vertical-align: middle; }
+
+    /* Modal for 60D Badge (About + Logout) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px;
+    }
+    .modal-box {
+      background: #fff; border-radius: 16px; padding: 22px; width: 100%; max-width: 340px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2); text-align: center;
+    }
+    .modal-box h3 { color: var(--primary-dark); margin-bottom: 8px; font-size: 1.2rem; }
+    .modal-box p { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
+
+    /* Vibration Alert Toast */
+    .vibe-alert {
+      position: fixed; bottom: 18px; left: 16px; right: 16px;
+      background: var(--primary-dark); color: #fff; padding: 14px 16px;
+      border-radius: 12px; box-shadow: 0 8px 24px rgba(234, 88, 12, 0.35);
+      display: flex; justify-content: space-between; align-items: center; z-index: 999; font-weight: 600;
     }
     .vibe-alert button {
-      background: #fff;
-      color: var(--primary-dark);
-      border: none;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      cursor: pointer;
+      background: #fff; color: var(--primary-dark); border: none;
+      padding: 6px 12px; border-radius: 8px; font-weight: 700; cursor: pointer;
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <a href="index.html" class="brand">
-      <span class="brand-badge">60D</span>
+    <div class="brand">
+      <button type="button" class="brand-badge" onclick="openAppModal()" title="About &amp; Logout">60D</button>
       <span id="greetingTitle">Hi, Student</span>
-    </a>
+    </div>
     <nav class="nav-links">
-      <button type="button" id="navDashboard" class="active" onclick="showSection('dashboard')" style="background:var(--primary);color:#fff;border-color:var(--primary);">Dashboard</button>
+      <button type="button" id="navDashboard" onclick="showSection('dashboard')" style="background:var(--primary);color:#fff;border-color:var(--primary);">Dashboard</button>
       <button type="button" id="navPlan" onclick="showSection('plan')">Plan my study</button>
-      <a href="useradmin.html">My Subjects &amp; Profile</a>
       <button type="button" id="navProgress" onclick="showSection('progress')">Study Progress</button>
     </nav>
   </header>
@@ -222,21 +167,28 @@
 
     <!-- ==================== SECTION 1: DASHBOARD ==================== -->
     <section id="secDashboard">
-      <!-- Planned Study Schedule (appears ABOVE timetable) -->
-      <div id="plannedBanner" class="plan-banner hidden">
-        <div class="plan-banner-title">Planned Study Time</div>
-        <div id="plannedList"></div>
+      <!-- 1. Live Countdown Timer / Plan today's Study -->
+      <div class="timer-card" id="timerCard">
+        <div class="timer-label" id="timerLabel">Next Study Session</div>
+        <div class="timer-value" id="timerValue">Loading...</div>
+        <button type="button" class="timer-btn hidden" id="planTodayBtn" onclick="showSection('plan')">Plan today's Study</button>
       </div>
 
-      <!-- Compact Date-Wise Timetable -->
+      <!-- Pending Ended Study Sessions (stays until added to Study Progress) -->
+      <div id="pendingBox" class="card hidden" style="border:1.5px solid #F97316;padding:14px;">
+        <h2 style="font-size:0.95rem;color:var(--primary-dark);margin-bottom:8px;">Session Finished &mdash; Add to Progress</h2>
+        <div id="pendingList"></div>
+      </div>
+
+      <!-- 2. Compact Exam Timetable -->
       <div class="card card-accent" style="padding:14px;">
-        <h2 style="font-size:0.98rem;margin-bottom:10px;">Exam Timetable (Nearest First)</h2>
+        <h2 style="font-size:0.96rem;margin-bottom:10px;">Exam Timetable (Nearest First)</h2>
         <div id="compactTimetable" class="compact-tt-grid">
           <p class="muted">Loading timetable...</p>
         </div>
       </div>
 
-      <!-- Only Total Study Hours & Sessions Logged -->
+      <!-- 3. Total Study Hours & Sessions Logged -->
       <div class="stats-two">
         <div class="stat-card" style="padding:14px;">
           <div class="stat-label">Total Study Hours</div>
@@ -245,6 +197,14 @@
         <div class="stat-card" style="padding:14px;">
           <div class="stat-label">Sessions Logged</div>
           <div class="stat-value" id="totalSessionsVal">0</div>
+        </div>
+      </div>
+
+      <!-- 4. Planned Study Time (Upcoming only; auto-disappears once time is over) -->
+      <div class="card" style="padding:14px;">
+        <h2 style="font-size:0.96rem;margin-bottom:10px;">Planned Study Time</h2>
+        <div id="plannedList">
+          <p class="muted">No upcoming study sessions planned.</p>
         </div>
       </div>
     </section>
@@ -257,14 +217,9 @@
           <h2 id="calMonthTitle" style="margin:0;">Calendar</h2>
           <button type="button" class="btn btn-outline btn-sm" onclick="changeMonth(1)">&rarr;</button>
         </div>
-        <div class="cal-grid" id="calDaysHeader">
-          <div class="cal-day-name">Sun</div>
-          <div class="cal-day-name">Mon</div>
-          <div class="cal-day-name">Tue</div>
-          <div class="cal-day-name">Wed</div>
-          <div class="cal-day-name">Thu</div>
-          <div class="cal-day-name">Fri</div>
-          <div class="cal-day-name">Sat</div>
+        <div class="cal-grid">
+          <div class="cal-day-name">Sun</div><div class="cal-day-name">Mon</div><div class="cal-day-name">Tue</div>
+          <div class="cal-day-name">Wed</div><div class="cal-day-name">Thu</div><div class="cal-day-name">Fri</div><div class="cal-day-name">Sat</div>
         </div>
         <div class="cal-grid" id="calBody"></div>
         <div class="cal-legend">
@@ -303,7 +258,7 @@
     <section id="secProgress" class="hidden">
       <div class="card card-accent">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-          <h2 style="margin:0;">Log Today's Study Progress</h2>
+          <h2 style="margin:0;">Log Study Progress</h2>
           <button class="btn btn-outline btn-sm" onclick="handleExport()">Export Excel (.xlsx)</button>
         </div>
         <form onsubmit="handleLogStudy(event)">
@@ -333,7 +288,6 @@
         </form>
       </div>
 
-      <!-- Materials filtered to student's selected subjects ONLY -->
       <div class="card">
         <h2>Study Materials (For Your Selected Subjects)</h2>
         <div id="materialsGrid" class="materials-grid">
@@ -346,13 +300,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Date</th>
-                <th>Subject</th>
-                <th>Topic</th>
-                <th>Hours</th>
-                <th>Notes</th>
-              </tr>
+              <tr><th>Date</th><th>Subject</th><th>Topic</th><th>Hours</th><th>Notes</th></tr>
             </thead>
             <tbody id="historyBody">
               <tr><td colspan="5" class="muted">No study sessions logged yet.</td></tr>
@@ -363,7 +311,22 @@
     </section>
   </main>
 
-  <!-- On-screen Vibration Alert Banner -->
+  <!-- 60D Badge Modal (About + Logout) -->
+  <div id="appModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAppModal()">
+    <div class="modal-box">
+      <h3>60-Day Study Tracker</h3>
+      <p>
+        Stay consistent for your 2027 2nd PUC exams. Plan your daily study slots,
+        receive vibration reminders, and sync your progress across up to 2 devices.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button type="button" class="btn btn-danger" style="width:100%;" onclick="logout()">Logout</button>
+        <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeAppModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- On-screen Vibration Alert Toast -->
   <div id="vibeAlert" class="vibe-alert hidden">
     <span id="vibeText">Time to study!</span>
     <button onclick="document.getElementById('vibeAlert').classList.add('hidden')">OK</button>
@@ -374,24 +337,24 @@
     const currentSession = getValidSession();
     if (!currentSession) window.location.href = "login.html";
 
-    const PLANS_KEY = `study_plans_${currentSession.username}`;
     const ALERTED_KEY = `study_alerted_${currentSession.username}`;
-
     let currentLogs = [];
     let studentSubjects = [];
     let sortedExams = [];
+    let studyPlans = []; // Synced from Google Sheets across both devices
 
-    // Calendar state (default to current month)
-    const now = new Date();
-    let calYear = now.getFullYear();
-    let calMonth = now.getMonth();
-    let selectedDateStr = now.toISOString().split("T")[0];
+    const nowInit = new Date();
+    let calYear = nowInit.getFullYear();
+    let calMonth = nowInit.getMonth();
+    let selectedDateStr = nowInit.toISOString().split("T")[0];
 
     document.getElementById("greetingTitle").textContent = "Hi, " + (currentSession.username || "Student");
     document.getElementById("logDate").value = selectedDateStr;
     document.getElementById("planDate").value = selectedDateStr;
 
-    // Tab Navigation
+    function openAppModal() { document.getElementById("appModal").classList.remove("hidden"); }
+    function closeAppModal() { document.getElementById("appModal").classList.add("hidden"); }
+
     function showSection(name) {
       document.getElementById("secDashboard").classList.toggle("hidden", name !== "dashboard");
       document.getElementById("secPlan").classList.toggle("hidden", name !== "plan");
@@ -403,21 +366,13 @@
         progress: document.getElementById("navProgress")
       };
       Object.entries(btns).forEach(([key, btn]) => {
-        if (key === name) {
-          btn.style.background = "var(--primary)";
-          btn.style.color = "#fff";
-          btn.style.borderColor = "var(--primary)";
-        } else {
-          btn.style.background = "var(--primary-light)";
-          btn.style.color = "var(--text)";
-          btn.style.borderColor = "var(--primary-border)";
-        }
+        btn.style.background = key === name ? "var(--primary)" : "var(--primary-light)";
+        btn.style.color = key === name ? "#fff" : "var(--text)";
+        btn.style.borderColor = key === name ? "var(--primary)" : "var(--primary-border)";
       });
-
       if (name === "plan") renderCalendar();
     }
 
-    // Load User Data from Google Sheets
     async function loadDashboardData() {
       try {
         const res = await apiGet({
@@ -437,26 +392,42 @@
 
         studentSubjects = res.profile.subjects || [];
         sortedExams = sortSubjectsByExamDate(studentSubjects);
+        studyPlans = Array.isArray(res.studyPlans) ? res.studyPlans : [];
 
         renderCompactTimetable(sortedExams);
-        renderPlannedBanner();
         populateSubjectDropdowns(sortedExams);
+        renderPlansAndPending();
+        updateTimer();
 
         currentLogs = res.logs || [];
         renderLogs(currentLogs);
 
-        // Filter admin materials to ONLY subjects the student selected
         const allowedSet = new Set(studentSubjects.map(s => s.trim().toLowerCase()));
-        const filteredMaterials = (res.materials || []).filter(m =>
+        const filtered = (res.materials || []).filter(m =>
           allowedSet.has(String(m.subject || "").trim().toLowerCase())
         );
-        renderMaterials(filteredMaterials);
-
+        renderMaterials(filtered);
         renderCalendar();
       } catch {
         showMsg("dashMsg", "Could not load data from Google Sheets.", true);
       }
     }
+
+    async function syncPlansToSheet() {
+      try {
+        await apiPost({
+          action: "savePlans",
+          username: currentSession.username,
+          password: currentSession.password,
+          studyPlans
+        });
+      } catch {
+        showMsg("dashMsg", "Could not sync study plan to sheet.", true);
+      }
+    }
+
+    function planStartMs(p) { return new Date(`${p.date}T${p.start}:00`).getTime(); }
+    function planEndMs(p) { return new Date(`${p.date}T${p.end}:00`).getTime(); }
 
     function renderCompactTimetable(sorted) {
       const wrap = document.getElementById("compactTimetable");
@@ -485,6 +456,157 @@
       document.getElementById("planSubject").innerHTML = opts;
     }
 
+    // Separate upcoming plans vs ended-but-not-logged plans
+    function renderPlansAndPending() {
+      const nowMs = Date.now();
+      const upcoming = studyPlans.filter(p => !p.logged && planEndMs(p) > nowMs);
+      const pending = studyPlans.filter(p => !p.logged && planEndMs(p) <= nowMs);
+
+      const plannedList = document.getElementById("plannedList");
+      if (!upcoming.length) {
+        plannedList.innerHTML = `<p class="muted">No upcoming study sessions planned.</p>`;
+      } else {
+        plannedList.innerHTML = upcoming.map(p => `
+          <div class="plan-item">
+            <div>
+              <strong>${p.subject}</strong> &middot; <span class="muted">${p.date}</span><br/>
+              <span style="font-size:0.8rem;color:var(--primary-dark);font-weight:700;">${p.start} &ndash; ${p.end}</span>
+            </div>
+            <button class="plan-del" onclick="deletePlan('${p.id}')" title="Remove">&times;</button>
+          </div>
+        `).join("");
+      }
+
+      const pendingBox = document.getElementById("pendingBox");
+      const pendingList = document.getElementById("pendingList");
+      if (!pending.length) {
+        pendingBox.classList.add("hidden");
+      } else {
+        pendingBox.classList.remove("hidden");
+        pendingList.innerHTML = pending.map(p => `
+          <div class="plan-item pending-item">
+            <div>
+              <strong>${p.subject}</strong> &middot; <span class="muted">${p.date}</span><br/>
+              <span style="font-size:0.78rem;color:var(--muted);">${p.start} &ndash; ${p.end}</span>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="addPendingToProgress('${p.id}')">Add to study progress</button>
+          </div>
+        `).join("");
+      }
+    }
+
+    // Live Countdown Timer to next study session
+    function updateTimer() {
+      const nowMs = Date.now();
+      const upcoming = studyPlans
+        .filter(p => !p.logged && planEndMs(p) > nowMs)
+        .sort((a, b) => planStartMs(a) - planStartMs(b));
+
+      const labelEl = document.getElementById("timerLabel");
+      const valEl = document.getElementById("timerValue");
+      const btnEl = document.getElementById("planTodayBtn");
+
+      if (!upcoming.length) {
+        labelEl.textContent = "No Study Session Planned";
+        valEl.textContent = "Ready to start?";
+        btnEl.classList.remove("hidden");
+        return;
+      }
+
+      btnEl.classList.add("hidden");
+      const next = upcoming[0];
+      const startDiff = planStartMs(next) - nowMs;
+      const targetDiff = startDiff > 0 ? startDiff : (planEndMs(next) - nowMs);
+      labelEl.textContent = startDiff > 0
+        ? `Starts soon: ${next.subject} (${next.start})`
+        : `Studying now: ${next.subject} (ends ${next.end})`;
+
+      const hrs = Math.floor(targetDiff / 3600000);
+      const mins = Math.floor((targetDiff % 3600000) / 60000);
+      const secs = Math.floor((targetDiff % 60000) / 1000);
+      valEl.textContent = `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    setInterval(() => {
+      updateTimer();
+      renderPlansAndPending();
+      checkStudyAlarms();
+    }, 1000);
+
+    // Add finished planned session directly into Study Progress and remove from dashboard
+    async function addPendingToProgress(planId) {
+      const p = studyPlans.find(x => x.id === planId);
+      if (!p) return;
+      const hrs = Math.max(0.5, Number(((planEndMs(p) - planStartMs(p)) / 3600000).toFixed(1)));
+      showMsg("dashMsg", "Adding to study progress...");
+      try {
+        const res = await apiPost({
+          action: "logStudy",
+          username: currentSession.username,
+          password: currentSession.password,
+          entry: {
+            date: p.date,
+            subject: p.subject,
+            topic: `Planned session (${p.start} - ${p.end})`,
+            hours: hrs,
+            notes: "Added from dashboard reminder",
+            status: "Completed"
+          }
+        });
+        if (!res.ok) return showMsg("dashMsg", res.error || "Could not add.", true);
+        studyPlans = studyPlans.filter(x => x.id !== planId);
+        await syncPlansToSheet();
+        showMsg("dashMsg", `${p.subject} added to Study Progress!`);
+        loadDashboardData();
+      } catch {
+        showMsg("dashMsg", "Network error while saving progress.", true);
+      }
+    }
+
+    async function saveStudyPlan(e) {
+      e.preventDefault();
+      const plan = {
+        id: "P_" + Date.now(),
+        date: document.getElementById("planDate").value,
+        subject: document.getElementById("planSubject").value,
+        start: document.getElementById("planStart").value,
+        end: document.getElementById("planEnd").value,
+        logged: false
+      };
+      studyPlans.push(plan);
+      studyPlans.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+      showMsg("dashMsg", "Syncing study plan across devices...");
+      await syncPlansToSheet();
+      renderPlansAndPending();
+      updateTimer();
+      showMsg("dashMsg", `Planned ${plan.subject} on ${plan.date} (${plan.start} - ${plan.end}).`);
+      showSection("dashboard");
+    }
+
+    async function deletePlan(id) {
+      studyPlans = studyPlans.filter(p => p.id !== id);
+      renderPlansAndPending();
+      updateTimer();
+      await syncPlansToSheet();
+    }
+
+    function checkStudyAlarms() {
+      const nowObj = new Date();
+      const todayStr = nowObj.toISOString().split("T")[0];
+      const currentTime = `${String(nowObj.getHours()).padStart(2, "0")}:${String(nowObj.getMinutes()).padStart(2, "0")}`;
+      const alerted = new Set(JSON.parse(localStorage.getItem(ALERTED_KEY) || "[]"));
+
+      studyPlans.forEach(p => {
+        if (p.date === todayStr && p.start === currentTime && !alerted.has(p.id)) {
+          alerted.add(p.id);
+          localStorage.setItem(ALERTED_KEY, JSON.stringify([...alerted]));
+          if ("vibrate" in navigator) navigator.vibrate([400, 150, 400, 150, 600]);
+          document.getElementById("vibeText").textContent = `Time to study ${p.subject} (${p.start} - ${p.end})`;
+          document.getElementById("vibeAlert").classList.remove("hidden");
+        }
+      });
+    }
+
     // Calendar Logic
     function changeMonth(delta) {
       calMonth += delta;
@@ -496,32 +618,24 @@
     function renderCalendar() {
       const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
       document.getElementById("calMonthTitle").textContent = `${monthNames[calMonth]} ${calYear}`;
-
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
       const todayStr = new Date().toISOString().split("T")[0];
-
       const examMap = {};
       sortedExams.forEach(ex => { examMap[ex.date] = ex.name; });
 
       let html = "";
-      for (let i = 0; i < firstDay; i++) {
-        html += `<div class="cal-cell empty"></div>`;
-      }
+      for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
-        const mm = String(calMonth + 1).padStart(2, "0");
-        const dd = String(d).padStart(2, "0");
-        const dateStr = `${calYear}-${mm}-${dd}`;
-        const classes = ["cal-cell"];
-        if (examMap[dateStr]) classes.push("exam-day");
-        if (dateStr === selectedDateStr) classes.push("selected-day");
-        if (dateStr === todayStr) classes.push("today-day");
-        html += `<div class="${classes.join(" ")}" onclick="selectCalDate('${dateStr}')">${d}</div>`;
+        const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const cls = ["cal-cell"];
+        if (examMap[dateStr]) cls.push("exam-day");
+        if (dateStr === selectedDateStr) cls.push("selected-day");
+        if (dateStr === todayStr) cls.push("today-day");
+        html += `<div class="${cls.join(" ")}" onclick="selectCalDate('${dateStr}')">${d}</div>`;
       }
       document.getElementById("calBody").innerHTML = html;
-
-      const note = document.getElementById("examOnSelectedNote");
-      note.textContent = examMap[selectedDateStr] ? `Exam: ${examMap[selectedDateStr]}` : "";
+      document.getElementById("examOnSelectedNote").textContent = examMap[selectedDateStr] ? `Exam: ${examMap[selectedDateStr]}` : "";
     }
 
     function selectCalDate(dateStr) {
@@ -530,86 +644,6 @@
       renderCalendar();
     }
 
-    // Study Plan Save & Display above Timetable
-    function getPlans() {
-      try { return JSON.parse(localStorage.getItem(PLANS_KEY) || "[]"); }
-      catch { return []; }
-    }
-
-    function saveStudyPlan(e) {
-      e.preventDefault();
-      const plan = {
-        id: "P_" + Date.now(),
-        date: document.getElementById("planDate").value,
-        subject: document.getElementById("planSubject").value,
-        start: document.getElementById("planStart").value,
-        end: document.getElementById("planEnd").value
-      };
-      const plans = getPlans();
-      plans.push(plan);
-      plans.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-      localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
-
-      renderPlannedBanner();
-      showMsg("dashMsg", `Planned ${plan.subject} on ${plan.date} (${plan.start} - ${plan.end}).`);
-      showSection("dashboard");
-    }
-
-    function deletePlan(id) {
-      const plans = getPlans().filter(p => p.id !== id);
-      localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
-      renderPlannedBanner();
-    }
-
-    function renderPlannedBanner() {
-      const plans = getPlans();
-      const banner = document.getElementById("plannedBanner");
-      const list = document.getElementById("plannedList");
-      if (!plans.length) {
-        banner.classList.add("hidden");
-        return;
-      }
-      banner.classList.remove("hidden");
-      list.innerHTML = plans.map(p => `
-        <div class="plan-item">
-          <div>
-            <strong>${p.subject}</strong> &middot; <span class="muted">${p.date}</span><br/>
-            <span style="font-size:0.8rem;color:var(--primary-dark);font-weight:700;">${p.start} &ndash; ${p.end}</span>
-          </div>
-          <button class="plan-del" onclick="deletePlan('${p.id}')" title="Remove">&times;</button>
-        </div>
-      `).join("");
-    }
-
-    // Automatic Vibration Reminder Check (runs every 15 seconds)
-    function checkStudyAlarms() {
-      const nowObj = new Date();
-      const todayStr = nowObj.toISOString().split("T")[0];
-      const hh = String(nowObj.getHours()).padStart(2, "0");
-      const mm = String(nowObj.getMinutes()).padStart(2, "0");
-      const currentTime = `${hh}:${mm}`;
-
-      const alerted = new Set(JSON.parse(localStorage.getItem(ALERTED_KEY) || "[]"));
-      const plans = getPlans();
-
-      plans.forEach(p => {
-        if (p.date === todayStr && p.start === currentTime && !alerted.has(p.id)) {
-          alerted.add(p.id);
-          localStorage.setItem(ALERTED_KEY, JSON.stringify([...alerted]));
-
-          // Vibrate mobile automatically (no user toggle required)
-          if ("vibrate" in navigator) {
-            navigator.vibrate([400, 150, 400, 150, 600]);
-          }
-          document.getElementById("vibeText").textContent = `Time to study ${p.subject} (${p.start} - ${p.end})`;
-          document.getElementById("vibeAlert").classList.remove("hidden");
-        }
-      });
-    }
-    setInterval(checkStudyAlarms, 15000);
-    checkStudyAlarms();
-
-    // Logs & Materials
     function renderLogs(logs) {
       const body = document.getElementById("historyBody");
       const totalHrs = logs.reduce((sum, l) => sum + (Number(l.hours) || 0), 0);
