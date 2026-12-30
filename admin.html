@@ -8,39 +8,6 @@
   <meta name="theme-color" content="#F97316" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="stylesheet" href="style.css" />
-  <style>
-    .drop-zone {
-      border: 2px dashed var(--primary-border);
-      background: var(--primary-light);
-      border-radius: 12px;
-      padding: 24px 16px;
-      text-align: center;
-      cursor: pointer;
-      transition: 0.15s;
-      margin-top: 6px;
-    }
-    .drop-zone:hover,
-    .drop-zone.dragover {
-      border-color: var(--primary);
-      background: #FFEDD5;
-    }
-    .drop-zone strong {
-      display: block;
-      color: var(--primary-dark);
-      font-size: 0.96rem;
-      margin-bottom: 4px;
-    }
-    .drop-zone span {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .file-preview {
-      margin-top: 8px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-  </style>
 </head>
 <body>
   <header class="topbar">
@@ -70,7 +37,7 @@
       <div id="adminMsg" class="status-msg"></div>
 
       <div class="card card-accent">
-        <h2>Upload &amp; Publish PDF or Image</h2>
+        <h2>Publish PDF or Image Link</h2>
         <form onsubmit="publishMaterial(event)">
           <div class="form-grid">
             <div class="form-group">
@@ -89,18 +56,12 @@
               <select id="matSubject" required></select>
             </div>
           </div>
-
           <div class="form-group">
-            <label>Upload File (Drag &amp; Drop or Click to Browse)</label>
-            <div id="dropZone" class="drop-zone">
-              <strong>Drop PDF or Image here</strong>
-              <span>or click to choose a file from your device</span>
-              <input type="file" id="matFile" accept=".pdf,image/*" class="hidden" />
-              <div id="fileNameDisplay" class="file-preview"></div>
-            </div>
+            <label>Google Drive Share Link / Direct File URL</label>
+            <input type="url" id="matUrl" placeholder="https://drive.google.com/file/d/..." required />
+            <small class="muted" style="display:block;margin-top:4px;">Tip: In Google Drive, set sharing to "Anyone with the link" &rarr; "Viewer".</small>
           </div>
-
-          <button type="submit" class="btn" id="publishBtn">Upload &amp; Publish Material</button>
+          <button type="submit" class="btn" id="publishBtn">Publish Material</button>
         </form>
       </div>
 
@@ -144,9 +105,7 @@
   <script src="script.js"></script>
   <script>
     let adminPin = "";
-    let selectedFile = null;
 
-    // Populate all 19 available subjects from script.js
     function populateSubjects() {
       const sel = document.getElementById("matSubject");
       const sorted = [...ALL_EXAMS].sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -154,49 +113,6 @@
         sorted.map(s => `<option value="${s.name}">${s.name} (${s.code})</option>`).join("");
     }
     populateSubjects();
-
-    // Drag & Drop + File Picker logic
-    const dropZone = document.getElementById("dropZone");
-    const fileInput = document.getElementById("matFile");
-    const fileDisplay = document.getElementById("fileNameDisplay");
-
-    dropZone.addEventListener("click", () => fileInput.click());
-
-    fileInput.addEventListener("change", () => {
-      if (fileInput.files.length > 0) setSelectedFile(fileInput.files[0]);
-    });
-
-    ["dragenter", "dragover"].forEach(evt => {
-      dropZone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropZone.classList.add("dragover");
-      });
-    });
-
-    ["dragleave", "drop"].forEach(evt => {
-      dropZone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropZone.classList.remove("dragover");
-      });
-    });
-
-    dropZone.addEventListener("drop", (e) => {
-      const files = e.dataTransfer.files;
-      if (files && files.length > 0) {
-        setSelectedFile(files[0]);
-      }
-    });
-
-    function setSelectedFile(file) {
-      selectedFile = file;
-      fileDisplay.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-      // Auto-set type dropdown based on file mime type
-      if (file.type.startsWith("image/")) {
-        document.getElementById("matType").value = "Image";
-      } else {
-        document.getElementById("matType").value = "PDF";
-      }
-    }
 
     async function unlockAdmin(e) {
       e.preventDefault();
@@ -251,53 +167,34 @@
 
     async function publishMaterial(e) {
       e.preventDefault();
-      const title = document.getElementById("matTitle").value.trim();
-      const type = document.getElementById("matType").value;
       const subject = document.getElementById("matSubject").value;
+      if (!subject) return showMsg("adminMsg", "Please select a subject.", true);
 
-      if (!subject) {
-        return showMsg("adminMsg", "Please select a subject.", true);
-      }
-      if (!selectedFile) {
-        return showMsg("adminMsg", "Please select or drag & drop a PDF or Image file.", true);
-      }
+      const payload = {
+        action: "addMaterial",
+        pin: adminPin,
+        title: document.getElementById("matTitle").value.trim(),
+        type: document.getElementById("matType").value,
+        subject,
+        url: document.getElementById("matUrl").value.trim()
+      };
 
       const btn = document.getElementById("publishBtn");
       btn.disabled = true;
-      showMsg("adminMsg", "Uploading file to Google Drive...");
-
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const base64Data = reader.result.split(",")[1];
-          const res = await apiPost({
-            action: "uploadMaterialFile",
-            pin: adminPin,
-            title,
-            type,
-            subject,
-            fileName: selectedFile.name,
-            mimeType: selectedFile.type || "application/pdf",
-            base64Data
-          });
-          if (!res.ok) {
-            showMsg("adminMsg", res.error || "Upload failed.", true);
-          } else {
-            showMsg("adminMsg", `Published to ${subject}! Matching students can now see it in their Notes tab.`);
-            document.getElementById("matTitle").value = "";
-            document.getElementById("matSubject").value = "";
-            fileInput.value = "";
-            selectedFile = null;
-            fileDisplay.textContent = "";
-            loadAdminMaterials();
-          }
-        } catch {
-          showMsg("adminMsg", "Network error while uploading.", true);
-        } finally {
-          btn.disabled = false;
-        }
-      };
-      reader.readAsDataURL(selectedFile);
+      showMsg("adminMsg", "Publishing...");
+      try {
+        const res = await apiPost(payload);
+        if (!res.ok) return showMsg("adminMsg", res.error || "Failed to publish.", true);
+        showMsg("adminMsg", `Published to ${subject}! Matching students can now see it in their Notes tab.`);
+        document.getElementById("matTitle").value = "";
+        document.getElementById("matSubject").value = "";
+        document.getElementById("matUrl").value = "";
+        loadAdminMaterials();
+      } catch {
+        showMsg("adminMsg", "Network error while publishing.", true);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function removeMaterial(id) {
