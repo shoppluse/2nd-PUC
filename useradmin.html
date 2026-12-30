@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile &amp; Subjects - Study Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand">
+      <span class="brand-badge">60D</span>
+      <span>Study Tracker</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Dashboard</a>
+      <a href="useradmin.html" class="active">My Subjects &amp; Profile</a>
+      <button onclick="logout()">Logout</button>
+    </nav>
+  </header>
+
+  <main class="container" style="max-width:720px;">
+    <div id="msg" class="status-msg"></div>
+
+    <div class="card card-accent">
+      <h2>Manage My Subjects</h2>
+      <p class="muted" style="margin-bottom:10px;">
+        Add the subjects you are preparing for. They will appear in your dashboard dropdown.
+      </p>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input
+          type="text"
+          id="newSubjectInput"
+          placeholder="e.g., Accountancy, Business Studies, Hindi, English, Economics, Computer Science"
+        />
+        <button class="btn" onclick="addSubject()">Add</button>
+      </div>
+      <div id="subjectChips" class="chip-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Update Name &amp; Password</h2>
+      <form onsubmit="saveProfile(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="profileName" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label>New Password (leave blank to keep current)</label>
+          <input type="password" id="profilePassword" placeholder="Enter new password" />
+        </div>
+        <button type="submit" class="btn">Save Changes to My Sheet</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    const session = getValidSession();
+    if (!session) window.location.href = "index.html";
+
+    let subjects = [];
+
+    async function loadProfile() {
+      try {
+        const res = await apiGet({
+          action: "getUserData",
+          username: session.username,
+          password: session.password
+        });
+        if (!res.ok) return showMsg("msg", res.error || "Failed to load profile.", true);
+        document.getElementById("profileName").value = res.profile.fullName || "";
+        subjects = Array.isArray(res.profile.subjects) ? res.profile.subjects : [];
+        renderChips();
+      } catch {
+        showMsg("msg", "Network error loading profile.", true);
+      }
+    }
+
+    function renderChips() {
+      const wrap = document.getElementById("subjectChips");
+      if (!subjects.length) {
+        wrap.innerHTML = `<span class="muted">No subjects added yet.</span>`;
+        return;
+      }
+      wrap.innerHTML = subjects.map((s, idx) => `
+        <span class="chip">
+          ${s}
+          <button type="button" onclick="removeSubject(${idx})">&times;</button>
+        </span>
+      `).join("");
+    }
+
+    function addSubject() {
+      const input = document.getElementById("newSubjectInput");
+      const val = input.value.trim();
+      if (!val) return;
+      if (!subjects.includes(val)) {
+        subjects.push(val);
+        renderChips();
+      }
+      input.value = "";
+    }
+
+    function removeSubject(index) {
+      subjects.splice(index, 1);
+      renderChips();
+    }
+
+    async function saveProfile(e) {
+      e.preventDefault();
+      const fullName = document.getElementById("profileName").value.trim();
+      const newPassword = document.getElementById("profilePassword").value;
+      showMsg("msg", "Saving changes...");
+      try {
+        const res = await apiPost({
+          action: "updateProfile",
+          username: session.username,
+          password: session.password,
+          fullName,
+          newPassword: newPassword || undefined,
+          subjects
+        });
+        if (!res.ok) return showMsg("msg", res.error || "Update failed.", true);
+        if (newPassword) {
+          saveSession(session.username, newPassword, fullName, session.sheetName);
+        }
+        document.getElementById("profilePassword").value = "";
+        showMsg("msg", "Profile and subjects updated in your Google Sheet!");
+      } catch {
+        showMsg("msg", "Network error saving profile.", true);
+      }
+    }
+
+    loadProfile();
+  </script>
+</body>
+</html>
