@@ -62,7 +62,7 @@
           <label>Password</label>
           <input type="password" id="loginPassword" placeholder="Enter your password" required />
         </div>
-        <button type="submit" class="btn" style="width:100%;">Login</button>
+        <button type="submit" class="btn" id="loginSubmitBtn" style="width:100%;">Login &amp; Install</button>
         <p class="muted" style="margin-top:10px;text-align:center;">
           Max 2 devices per account. Session expires every 4 days.
         </p>
@@ -97,6 +97,21 @@
   <script>
     // Already logged in? Go straight to dashboard
     if (getValidSession()) window.location.href = "index.html";
+
+    // PWA Install Prompt capture
+    let deferredInstallPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault(); // Hold the prompt until user clicks Login & Install
+      deferredInstallPrompt = e;
+    });
+
+    // If app is ALREADY installed, show plain "Login"
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (isStandalone) {
+      const btn = document.getElementById("loginSubmitBtn");
+      if (btn) btn.textContent = "Login";
+    }
 
     const chosen = new Set();
 
@@ -147,6 +162,18 @@
         const res = await apiPost({ action: "login", username, password, deviceId: getDeviceId() });
         if (!res.ok) return showMsg("authMsg", res.error || "Login failed.", true);
         saveSession(res.username, password, res.fullName, res.sheetName);
+
+        // Trigger PWA install prompt if available
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+          } catch (err) {
+            console.log("Install prompt dismissed or failed:", err);
+          }
+          deferredInstallPrompt = null;
+        }
+
         window.location.href = "index.html";
       } catch {
         showMsg("authMsg", "Network error. Check your API URL.", true);
