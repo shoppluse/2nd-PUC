@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - 60-Day Study Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#F97316" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .sub-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #fff;
+      transition: 0.15s;
+    }
+    .sub-check input { width: auto; margin-top: 3px; }
+    .sub-check.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .sub-check small { display: block; color: var(--muted); font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="login.html" class="brand">
+      <span class="brand-badge">60D</span>
+      <span>Study Tracker</span>
+    </a>
+  </header>
+
+  <div class="auth-wrapper" style="max-width:560px;">
+    <div class="card card-accent">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Student Login</button>
+        <button class="tab-btn" id="tabRegister" onclick="switchTab('register')">New Account (Pick 6 Subjects)</button>
+      </div>
+
+      <div id="authMsg" class="status-msg"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter your username" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Login</button>
+        <p class="muted" style="margin-top:10px;text-align:center;">
+          Max 2 devices per account. Session expires every 4 days.
+        </p>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="regName" placeholder="e.g., Rahul Sharma" required />
+          </div>
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="regUsername" placeholder="Unique username" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPassword" placeholder="Create a password" required />
+        </div>
+
+        <label>Select Your 6 Subjects (<span id="selectedCount">0</span>/6 selected)</label>
+        <div id="subjectPicker" class="subject-grid"></div>
+
+        <button type="submit" class="btn" style="width:100%;">Create Account &amp; Start</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    // Already logged in? Go straight to dashboard
+    if (getValidSession()) window.location.href = "index.html";
+
+    const chosen = new Set();
+
+    function renderPicker() {
+      const wrap = document.getElementById("subjectPicker");
+      wrap.innerHTML = ALL_EXAMS.map(ex => `
+        <label class="sub-check ${chosen.has(ex.name) ? "selected" : ""}">
+          <input type="checkbox" value="${ex.name}" ${chosen.has(ex.name) ? "checked" : ""} onchange="toggleSub(this)" />
+          <div>
+            <strong>${ex.name}</strong>
+            <small>${ex.label}</small>
+          </div>
+        </label>
+      `).join("");
+      document.getElementById("selectedCount").textContent = chosen.size;
+    }
+
+    function toggleSub(cb) {
+      if (cb.checked) {
+        if (chosen.size >= 6) {
+          cb.checked = false;
+          showMsg("authMsg", "You can only select 6 subjects.", true);
+          return;
+        }
+        chosen.add(cb.value);
+      } else {
+        chosen.delete(cb.value);
+      }
+      document.getElementById("authMsg").className = "status-msg";
+      renderPicker();
+    }
+
+    function switchTab(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      document.getElementById("authMsg").className = "status-msg";
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      showMsg("authMsg", "Signing in...");
+      try {
+        const res = await apiPost({ action: "login", username, password, deviceId: getDeviceId() });
+        if (!res.ok) return showMsg("authMsg", res.error || "Login failed.", true);
+        saveSession(res.username, password, res.fullName, res.sheetName);
+        window.location.href = "index.html";
+      } catch {
+        showMsg("authMsg", "Network error. Check your API URL.", true);
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      if (chosen.size !== 6) {
+        return showMsg("authMsg", "Please select exactly 6 subjects before continuing.", true);
+      }
+      const fullName = document.getElementById("regName").value.trim();
+      const username = document.getElementById("regUsername").value.trim();
+      const password = document.getElementById("regPassword").value;
+      // Save sorted date-wise right away
+      const sortedNames = sortSubjectsByExamDate([...chosen]).map(x => x.name);
+
+      showMsg("authMsg", "Creating your account...");
+      try {
+        const res = await apiPost({ action: "register", fullName, username, password, subjects: sortedNames });
+        if (!res.ok) return showMsg("authMsg", res.error || "Registration failed.", true);
+        showMsg("authMsg", "Account created! Please log in.");
+        switchTab("login");
+        document.getElementById("loginUsername").value = username;
+      } catch {
+        showMsg("authMsg", "Network error. Check your API URL.", true);
+      }
+    }
+
+    renderPicker();
+  </script>
+</body>
+</html>
