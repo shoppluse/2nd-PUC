@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>60-Day Study Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand">
+      <span class="brand-badge">60D</span>
+      <span>Study Tracker</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="index.html" class="active">Dashboard</a>
+      <a href="useradmin.html" id="profileNav" class="hidden">My Subjects &amp; Profile</a>
+      <a href="admin.html">Admin</a>
+      <button id="logoutBtn" class="hidden" onclick="logout()">Logout</button>
+    </nav>
+  </header>
+
+  <!-- LOGIN / REGISTER VIEW -->
+  <div id="authView" class="auth-wrapper">
+    <div class="card card-accent">
+      <div class="tabs">
+        <button class="tab-btn active" id="tabLogin" onclick="switchAuthTab('login')">Student Login</button>
+        <button class="tab-btn" id="tabRegister" onclick="switchAuthTab('register')">New Account</button>
+      </div>
+
+      <div id="authMsg" class="status-msg"></div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter your username" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Login</button>
+        <p class="muted" style="margin-top:10px;text-align:center;">
+          Session stays active for 4 days, then asks to log in again.
+        </p>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="regName" placeholder="e.g., Rahul Sharma" required />
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="regUsername" placeholder="Choose a unique username" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPassword" placeholder="Create a password" required />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Create My Dedicated Sheet</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <main id="dashboardView" class="container hidden">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Exam Countdown</div>
+        <div class="stat-value" id="examDaysVal">60 Days</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Study Hours</div>
+        <div class="stat-value" id="totalHoursVal">0 hrs</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sessions Logged</div>
+        <div class="stat-value" id="totalSessionsVal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Login Expires In</div>
+        <div class="stat-value" id="sessionLeftVal">4.0 Days</div>
+      </div>
+    </div>
+
+    <div class="card card-accent">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;">Log Today's Study Progress</h2>
+        <button class="btn btn-outline btn-sm" onclick="handleExport()">Export Excel (.xlsx)</button>
+      </div>
+      <div id="dashMsg" class="status-msg"></div>
+      <form onsubmit="handleLogStudy(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="logDate" required />
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <input list="subjectOptions" id="logSubject" placeholder="Accountancy, Business Studies, Hindi..." required />
+            <datalist id="subjectOptions"></datalist>
+          </div>
+          <div class="form-group">
+            <label>Topic Studied</label>
+            <input type="text" id="logTopic" placeholder="Chapter or topic name" required />
+          </div>
+          <div class="form-group">
+            <label>Hours</label>
+            <input type="number" id="logHours" step="0.5" min="0.5" placeholder="e.g., 2" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes (Optional)</label>
+          <input type="text" id="logNotes" placeholder="Key points or pending doubts" />
+        </div>
+        <button type="submit" class="btn">Save Progress</button>
+      </form>
+    </div>
+
+    <!-- Admin Shared PDFs & Images -->
+    <div class="card">
+      <h2>Study Materials (PDFs &amp; Images)</h2>
+      <div id="materialsGrid" class="materials-grid">
+        <p class="muted">No materials uploaded yet.</p>
+      </div>
+    </div>
+
+    <!-- Study History Table -->
+    <div class="card">
+      <h2>Study Progress History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Subject</th>
+              <th>Topic</th>
+              <th>Hours</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="5" class="muted">No study sessions logged yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    let currentSession = null;
+    let currentLogs = [];
+
+    function switchAuthTab(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("tabLogin").classList.toggle("active", isLogin);
+      document.getElementById("tabRegister").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+      document.getElementById("authMsg").className = "status-msg";
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      showMsg("authMsg", "Signing in...");
+      try {
+        const res = await apiPost({ action: "login", username, password });
+        if (!res.ok) return showMsg("authMsg", res.error || "Login failed.", true);
+        saveSession(res.username, password, res.fullName, res.sheetName);
+        initApp();
+      } catch (err) {
+        showMsg("authMsg", "Network error. Check your API URL.", true);
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const fullName = document.getElementById("regName").value.trim();
+      const username = document.getElementById("regUsername").value.trim();
+      const password = document.getElementById("regPassword").value;
+      showMsg("authMsg", "Creating your account & dedicated sheet...");
+      try {
+        const res = await apiPost({ action: "register", fullName, username, password });
+        if (!res.ok) return showMsg("authMsg", res.error || "Registration failed.", true);
+        showMsg("authMsg", "Account created! You can now log in.");
+        switchAuthTab("login");
+        document.getElementById("loginUsername").value = username;
+      } catch (err) {
+        showMsg("authMsg", "Network error. Check your API URL.", true);
+      }
+    }
+
+    async function initApp() {
+      currentSession = getValidSession();
+      if (!currentSession) {
+        document.getElementById("authView").classList.remove("hidden");
+        document.getElementById("dashboardView").classList.add("hidden");
+        document.getElementById("profileNav").classList.add("hidden");
+        document.getElementById("logoutBtn").classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+      document.getElementById("profileNav").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("logDate").valueAsDate = new Date();
+      document.getElementById("sessionLeftVal").textContent = daysRemainingInSession(currentSession) + " Days";
+
+      loadDashboardData();
+    }
+
+    async function loadDashboardData() {
+      try {
+        const res = await apiGet({
+          action: "getUserData",
+          username: currentSession.username,
+          password: currentSession.password
+        });
+        if (!res.ok) {
+          showMsg("dashMsg", res.error || "Session invalid. Please log in again.", true);
+          return;
+        }
+
+        // Populate subject datalist (empty if student hasn't added any yet)
+        const dl = document.getElementById("subjectOptions");
+        dl.innerHTML = "";
+        (res.profile.subjects || []).forEach(sub => {
+          const opt = document.createElement("option");
+          opt.value = sub;
+          dl.appendChild(opt);
+        });
+
+        document.getElementById("examDaysVal").textContent = (res.profile.examDays || 60) + " Days";
+        currentLogs = res.logs || [];
+        renderLogs(currentLogs);
+        renderMaterials(res.materials || []);
+      } catch (err) {
+        showMsg("dashMsg", "Could not load data from Google Sheets.", true);
+      }
+    }
+
+    function renderLogs(logs) {
+      const body = document.getElementById("historyBody");
+      const totalHrs = logs.reduce((sum, l) => sum + (Number(l.hours) || 0), 0);
+      document.getElementById("totalHoursVal").textContent = totalHrs.toFixed(1) + " hrs";
+      document.getElementById("totalSessionsVal").textContent = logs.length;
+
+      if (!logs.length) {
+        body.innerHTML = `<tr><td colspan="5" class="muted">No study sessions logged yet.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = logs.slice().reverse().map(l => `
+        <tr>
+          <td>${l.date}</td>
+          <td><strong>${l.subject}</strong></td>
+          <td>${l.topic}</td>
+          <td>${l.hours}</td>
+          <td>${l.notes || "-"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderMaterials(materials) {
+      const grid = document.getElementById("materialsGrid");
+      if (!materials.length) {
+        grid.innerHTML = `<p class="muted">No materials uploaded by admin yet.</p>`;
+        return;
+      }
+      grid.innerHTML = materials.map(m => `
+        <div class="material-card">
+          <span class="badge">${m.type} • ${m.subject}</span>
+          <strong>${m.title}</strong>
+          ${m.type.toLowerCase() === "image" ? `<img src="${m.url}" alt="${m.title}" />` : ""}
+          <a href="${m.url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open ${m.type}</a>
+        </div>
+      `).join("");
+    }
+
+    async function handleLogStudy(e) {
+      e.preventDefault();
+      const entry = {
+        date: document.getElementById("logDate").value,
+        subject: document.getElementById("logSubject").value.trim(),
+        topic: document.getElementById("logTopic").value.trim(),
+        hours: Number(document.getElementById("logHours").value),
+        notes: document.getElementById("logNotes").value.trim(),
+        status: "Completed"
+      };
+      showMsg("dashMsg", "Saving to your Google Sheet...");
+      try {
+        const res = await apiPost({
+          action: "logStudy",
+          username: currentSession.username,
+          password: currentSession.password,
+          entry
+        });
+        if (!res.ok) return showMsg("dashMsg", res.error || "Save failed.", true);
+        showMsg("dashMsg", "Study log saved!");
+        document.getElementById("logTopic").value = "";
+        document.getElementById("logNotes").value = "";
+        loadDashboardData();
+      } catch {
+        showMsg("dashMsg", "Network error while saving.", true);
+      }
+    }
+
+    function handleExport() {
+      exportLogsToExcel(currentSession.username, currentLogs);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
