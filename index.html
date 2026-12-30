@@ -9,6 +9,199 @@
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    /* Bigger Greeting */
+    .brand {
+      font-size: 1.55rem !important;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+    }
+
+    /* Compact Timetable Grid */
+    .compact-tt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .tt-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border: 1px solid var(--primary-border);
+      background: var(--primary-light);
+      border-radius: 10px;
+      gap: 6px;
+    }
+    .tt-pill-name {
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .tt-pill-date {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .tt-pill-days {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: #fff;
+      border: 1px solid var(--primary-border);
+      padding: 3px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Planned Study Banner above Timetable */
+    .plan-banner {
+      background: #FFF7ED;
+      border: 1.5px solid #FB923C;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .plan-banner-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 8px;
+    }
+    .plan-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--primary-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+    }
+    .plan-item:last-child { margin-bottom: 0; }
+    .plan-del {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    /* Calendar UI */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .cal-day-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+    .cal-cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: 0.15s;
+      color: var(--text);
+      background: var(--surface);
+    }
+    .cal-cell.empty {
+      background: transparent;
+      cursor: default;
+    }
+    .cal-cell:hover:not(.empty) {
+      border-color: var(--primary);
+    }
+    /* Medium orange round highlight for exam dates */
+    .cal-cell.exam-day {
+      background: #FB923C;
+      color: #fff;
+      font-weight: 800;
+    }
+    .cal-cell.selected-day {
+      border-color: #C2410C;
+      box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35);
+    }
+    .cal-cell.today-day {
+      border-color: var(--primary-dark);
+    }
+    .cal-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+      align-items: center;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #FB923C;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* Two-column stats */
+    .stats-two {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    /* Vibration Alert Toast */
+    .vibe-alert {
+      position: fixed;
+      bottom: 18px;
+      left: 16px;
+      right: 16px;
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(234, 88, 12, 0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 999;
+      font-weight: 600;
+    }
+    .vibe-alert button {
+      background: #fff;
+      color: var(--primary-dark);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -17,127 +210,214 @@
       <span id="greetingTitle">Hi, Student</span>
     </a>
     <nav class="nav-links">
-      <a href="index.html" class="active">Dashboard</a>
+      <button type="button" id="navDashboard" class="active" onclick="showSection('dashboard')" style="background:var(--primary);color:#fff;border-color:var(--primary);">Dashboard</button>
+      <button type="button" id="navPlan" onclick="showSection('plan')">Plan my study</button>
       <a href="useradmin.html">My Subjects &amp; Profile</a>
-      <button onclick="logout()">Logout</button>
+      <button type="button" id="navProgress" onclick="showSection('progress')">Study Progress</button>
     </nav>
   </header>
 
   <main class="container">
-    <!-- Date-wise Sorted Exam Schedule Block -->
-    <div class="card card-accent">
-      <h2>My Exam Schedule (Nearest Exam First)</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Subject</th>
-              <th>Code</th>
-              <th>Exam Date</th>
-              <th>Countdown</th>
-            </tr>
-          </thead>
-          <tbody id="examOrderBody">
-            <tr><td colspan="5" class="muted">Loading your subjects...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <div id="dashMsg" class="status-msg"></div>
 
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-label">Next Exam In</div>
-        <div class="stat-value" id="examDaysVal">-</div>
+    <!-- ==================== SECTION 1: DASHBOARD ==================== -->
+    <section id="secDashboard">
+      <!-- Planned Study Schedule (appears ABOVE timetable) -->
+      <div id="plannedBanner" class="plan-banner hidden">
+        <div class="plan-banner-title">Planned Study Time</div>
+        <div id="plannedList"></div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Total Study Hours</div>
-        <div class="stat-value" id="totalHoursVal">0 hrs</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Sessions Logged</div>
-        <div class="stat-value" id="totalSessionsVal">0</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Login Expires In</div>
-        <div class="stat-value" id="sessionLeftVal">4.0 Days</div>
-      </div>
-    </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-        <h2 style="margin:0;">Log Today's Study Progress</h2>
-        <button class="btn btn-outline btn-sm" onclick="handleExport()">Export Excel (.xlsx)</button>
-      </div>
-      <div id="dashMsg" class="status-msg"></div>
-      <form onsubmit="handleLogStudy(event)">
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Date</label>
-            <input type="date" id="logDate" required />
-          </div>
-          <div class="form-group">
-            <label>Subject</label>
-            <select id="logSubject" required></select>
-          </div>
-          <div class="form-group">
-            <label>Topic Studied</label>
-            <input type="text" id="logTopic" placeholder="Chapter or topic name" required />
-          </div>
-          <div class="form-group">
-            <label>Hours</label>
-            <input type="number" id="logHours" step="0.5" min="0.5" placeholder="e.g., 2" required />
-          </div>
+      <!-- Compact Date-Wise Timetable -->
+      <div class="card card-accent" style="padding:14px;">
+        <h2 style="font-size:0.98rem;margin-bottom:10px;">Exam Timetable (Nearest First)</h2>
+        <div id="compactTimetable" class="compact-tt-grid">
+          <p class="muted">Loading timetable...</p>
         </div>
-        <div class="form-group">
-          <label>Notes (Optional)</label>
-          <input type="text" id="logNotes" placeholder="Key points or pending doubts" />
+      </div>
+
+      <!-- Only Total Study Hours & Sessions Logged -->
+      <div class="stats-two">
+        <div class="stat-card" style="padding:14px;">
+          <div class="stat-label">Total Study Hours</div>
+          <div class="stat-value" id="totalHoursVal">0.0 hrs</div>
         </div>
-        <button type="submit" class="btn">Save Progress</button>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2>Study Materials (PDFs &amp; Images)</h2>
-      <div id="materialsGrid" class="materials-grid">
-        <p class="muted">No materials uploaded yet.</p>
+        <div class="stat-card" style="padding:14px;">
+          <div class="stat-label">Sessions Logged</div>
+          <div class="stat-value" id="totalSessionsVal">0</div>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>Study Progress History</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Subject</th>
-              <th>Topic</th>
-              <th>Hours</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody">
-            <tr><td colspan="5" class="muted">No study sessions logged yet.</td></tr>
-          </tbody>
-        </table>
+    <!-- ==================== SECTION 2: PLAN MY STUDY ==================== -->
+    <section id="secPlan" class="hidden">
+      <div class="card card-accent">
+        <div class="cal-header">
+          <button type="button" class="btn btn-outline btn-sm" onclick="changeMonth(-1)">&larr;</button>
+          <h2 id="calMonthTitle" style="margin:0;">Calendar</h2>
+          <button type="button" class="btn btn-outline btn-sm" onclick="changeMonth(1)">&rarr;</button>
+        </div>
+        <div class="cal-grid" id="calDaysHeader">
+          <div class="cal-day-name">Sun</div>
+          <div class="cal-day-name">Mon</div>
+          <div class="cal-day-name">Tue</div>
+          <div class="cal-day-name">Wed</div>
+          <div class="cal-day-name">Thu</div>
+          <div class="cal-day-name">Fri</div>
+          <div class="cal-day-name">Sat</div>
+        </div>
+        <div class="cal-grid" id="calBody"></div>
+        <div class="cal-legend">
+          <span><span class="legend-dot"></span>Exam Date</span>
+          <span id="examOnSelectedNote" style="color:var(--primary-dark);font-weight:700;"></span>
+        </div>
       </div>
-    </div>
+
+      <div class="card">
+        <h2>Schedule Study Slot</h2>
+        <form onsubmit="saveStudyPlan(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Selected Date</label>
+              <input type="date" id="planDate" required />
+            </div>
+            <div class="form-group">
+              <label>Subject</label>
+              <select id="planSubject" required></select>
+            </div>
+            <div class="form-group">
+              <label>Start Time</label>
+              <input type="time" id="planStart" required />
+            </div>
+            <div class="form-group">
+              <label>End Time</label>
+              <input type="time" id="planEnd" required />
+            </div>
+          </div>
+          <button type="submit" class="btn" style="width:100%;">Save to My Study Plan</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: STUDY PROGRESS ==================== -->
+    <section id="secProgress" class="hidden">
+      <div class="card card-accent">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <h2 style="margin:0;">Log Today's Study Progress</h2>
+          <button class="btn btn-outline btn-sm" onclick="handleExport()">Export Excel (.xlsx)</button>
+        </div>
+        <form onsubmit="handleLogStudy(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="logDate" required />
+            </div>
+            <div class="form-group">
+              <label>Subject</label>
+              <select id="logSubject" required></select>
+            </div>
+            <div class="form-group">
+              <label>Topic Studied</label>
+              <input type="text" id="logTopic" placeholder="Chapter or topic name" required />
+            </div>
+            <div class="form-group">
+              <label>Hours</label>
+              <input type="number" id="logHours" step="0.5" min="0.5" placeholder="e.g., 2" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Notes (Optional)</label>
+            <input type="text" id="logNotes" placeholder="Key points or pending doubts" />
+          </div>
+          <button type="submit" class="btn">Save Progress</button>
+        </form>
+      </div>
+
+      <!-- Materials filtered to student's selected subjects ONLY -->
+      <div class="card">
+        <h2>Study Materials (For Your Selected Subjects)</h2>
+        <div id="materialsGrid" class="materials-grid">
+          <p class="muted">No materials uploaded for your subjects yet.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Study Progress History</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Subject</th>
+                <th>Topic</th>
+                <th>Hours</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="5" class="muted">No study sessions logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- On-screen Vibration Alert Banner -->
+  <div id="vibeAlert" class="vibe-alert hidden">
+    <span id="vibeText">Time to study!</span>
+    <button onclick="document.getElementById('vibeAlert').classList.add('hidden')">OK</button>
+  </div>
 
   <script src="script.js"></script>
   <script>
     const currentSession = getValidSession();
-    if (!currentSession) {
-      window.location.href = "login.html";
-    }
+    if (!currentSession) window.location.href = "login.html";
+
+    const PLANS_KEY = `study_plans_${currentSession.username}`;
+    const ALERTED_KEY = `study_alerted_${currentSession.username}`;
 
     let currentLogs = [];
+    let studentSubjects = [];
+    let sortedExams = [];
+
+    // Calendar state (default to current month)
+    const now = new Date();
+    let calYear = now.getFullYear();
+    let calMonth = now.getMonth();
+    let selectedDateStr = now.toISOString().split("T")[0];
 
     document.getElementById("greetingTitle").textContent = "Hi, " + (currentSession.username || "Student");
-    document.getElementById("logDate").valueAsDate = new Date();
-    document.getElementById("sessionLeftVal").textContent = daysRemainingInSession(currentSession) + " Days";
+    document.getElementById("logDate").value = selectedDateStr;
+    document.getElementById("planDate").value = selectedDateStr;
 
+    // Tab Navigation
+    function showSection(name) {
+      document.getElementById("secDashboard").classList.toggle("hidden", name !== "dashboard");
+      document.getElementById("secPlan").classList.toggle("hidden", name !== "plan");
+      document.getElementById("secProgress").classList.toggle("hidden", name !== "progress");
+
+      const btns = {
+        dashboard: document.getElementById("navDashboard"),
+        plan: document.getElementById("navPlan"),
+        progress: document.getElementById("navProgress")
+      };
+      Object.entries(btns).forEach(([key, btn]) => {
+        if (key === name) {
+          btn.style.background = "var(--primary)";
+          btn.style.color = "#fff";
+          btn.style.borderColor = "var(--primary)";
+        } else {
+          btn.style.background = "var(--primary-light)";
+          btn.style.color = "var(--text)";
+          btn.style.borderColor = "var(--primary-border)";
+        }
+      });
+
+      if (name === "plan") renderCalendar();
+    }
+
+    // Load User Data from Google Sheets
     async function loadDashboardData() {
       try {
         const res = await apiGet({
@@ -155,39 +435,181 @@
           return;
         }
 
-        // Always sort student subjects chronologically by Exam 1 Date
-        const sorted = sortSubjectsByExamDate(res.profile.subjects || []);
-        renderExamOrder(sorted);
+        studentSubjects = res.profile.subjects || [];
+        sortedExams = sortSubjectsByExamDate(studentSubjects);
 
-        const sel = document.getElementById("logSubject");
-        sel.innerHTML = sorted.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+        renderCompactTimetable(sortedExams);
+        renderPlannedBanner();
+        populateSubjectDropdowns(sortedExams);
 
         currentLogs = res.logs || [];
         renderLogs(currentLogs);
-        renderMaterials(res.materials || []);
+
+        // Filter admin materials to ONLY subjects the student selected
+        const allowedSet = new Set(studentSubjects.map(s => s.trim().toLowerCase()));
+        const filteredMaterials = (res.materials || []).filter(m =>
+          allowedSet.has(String(m.subject || "").trim().toLowerCase())
+        );
+        renderMaterials(filteredMaterials);
+
+        renderCalendar();
       } catch {
         showMsg("dashMsg", "Could not load data from Google Sheets.", true);
       }
     }
 
-    function renderExamOrder(sorted) {
-      const body = document.getElementById("examOrderBody");
+    function renderCompactTimetable(sorted) {
+      const wrap = document.getElementById("compactTimetable");
       if (!sorted.length) {
-        body.innerHTML = `<tr><td colspan="5" class="muted">No subjects selected. Go to My Subjects &amp; Profile.</td></tr>`;
+        wrap.innerHTML = `<p class="muted">No subjects selected.</p>`;
         return;
       }
-      document.getElementById("examDaysVal").textContent = daysUntil(sorted[0].date);
-      body.innerHTML = sorted.map((s, idx) => `
-        <tr>
-          <td><strong>${idx + 1}</strong></td>
-          <td><strong>${s.name}</strong></td>
-          <td>${s.code}</td>
-          <td>${s.label}</td>
-          <td>${daysUntil(s.date)}</td>
-        </tr>
+      wrap.innerHTML = sorted.map(s => {
+        const shortDate = s.label.split(" (")[0];
+        const daysLeft = daysUntil(s.date).replace(" left", "");
+        return `
+          <div class="tt-pill">
+            <div>
+              <div class="tt-pill-name">${s.name}</div>
+              <div class="tt-pill-date">${shortDate}</div>
+            </div>
+            <span class="tt-pill-days">${daysLeft}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function populateSubjectDropdowns(sorted) {
+      const opts = sorted.map(s => `<option value="${s.name}">${s.name}</option>`).join("");
+      document.getElementById("logSubject").innerHTML = opts;
+      document.getElementById("planSubject").innerHTML = opts;
+    }
+
+    // Calendar Logic
+    function changeMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById("calMonthTitle").textContent = `${monthNames[calMonth]} ${calYear}`;
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayStr = new Date().toISOString().split("T")[0];
+
+      const examMap = {};
+      sortedExams.forEach(ex => { examMap[ex.date] = ex.name; });
+
+      let html = "";
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const mm = String(calMonth + 1).padStart(2, "0");
+        const dd = String(d).padStart(2, "0");
+        const dateStr = `${calYear}-${mm}-${dd}`;
+        const classes = ["cal-cell"];
+        if (examMap[dateStr]) classes.push("exam-day");
+        if (dateStr === selectedDateStr) classes.push("selected-day");
+        if (dateStr === todayStr) classes.push("today-day");
+        html += `<div class="${classes.join(" ")}" onclick="selectCalDate('${dateStr}')">${d}</div>`;
+      }
+      document.getElementById("calBody").innerHTML = html;
+
+      const note = document.getElementById("examOnSelectedNote");
+      note.textContent = examMap[selectedDateStr] ? `Exam: ${examMap[selectedDateStr]}` : "";
+    }
+
+    function selectCalDate(dateStr) {
+      selectedDateStr = dateStr;
+      document.getElementById("planDate").value = dateStr;
+      renderCalendar();
+    }
+
+    // Study Plan Save & Display above Timetable
+    function getPlans() {
+      try { return JSON.parse(localStorage.getItem(PLANS_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveStudyPlan(e) {
+      e.preventDefault();
+      const plan = {
+        id: "P_" + Date.now(),
+        date: document.getElementById("planDate").value,
+        subject: document.getElementById("planSubject").value,
+        start: document.getElementById("planStart").value,
+        end: document.getElementById("planEnd").value
+      };
+      const plans = getPlans();
+      plans.push(plan);
+      plans.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+      localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
+
+      renderPlannedBanner();
+      showMsg("dashMsg", `Planned ${plan.subject} on ${plan.date} (${plan.start} - ${plan.end}).`);
+      showSection("dashboard");
+    }
+
+    function deletePlan(id) {
+      const plans = getPlans().filter(p => p.id !== id);
+      localStorage.setItem(PLANS_KEY, JSON.stringify(plans));
+      renderPlannedBanner();
+    }
+
+    function renderPlannedBanner() {
+      const plans = getPlans();
+      const banner = document.getElementById("plannedBanner");
+      const list = document.getElementById("plannedList");
+      if (!plans.length) {
+        banner.classList.add("hidden");
+        return;
+      }
+      banner.classList.remove("hidden");
+      list.innerHTML = plans.map(p => `
+        <div class="plan-item">
+          <div>
+            <strong>${p.subject}</strong> &middot; <span class="muted">${p.date}</span><br/>
+            <span style="font-size:0.8rem;color:var(--primary-dark);font-weight:700;">${p.start} &ndash; ${p.end}</span>
+          </div>
+          <button class="plan-del" onclick="deletePlan('${p.id}')" title="Remove">&times;</button>
+        </div>
       `).join("");
     }
 
+    // Automatic Vibration Reminder Check (runs every 15 seconds)
+    function checkStudyAlarms() {
+      const nowObj = new Date();
+      const todayStr = nowObj.toISOString().split("T")[0];
+      const hh = String(nowObj.getHours()).padStart(2, "0");
+      const mm = String(nowObj.getMinutes()).padStart(2, "0");
+      const currentTime = `${hh}:${mm}`;
+
+      const alerted = new Set(JSON.parse(localStorage.getItem(ALERTED_KEY) || "[]"));
+      const plans = getPlans();
+
+      plans.forEach(p => {
+        if (p.date === todayStr && p.start === currentTime && !alerted.has(p.id)) {
+          alerted.add(p.id);
+          localStorage.setItem(ALERTED_KEY, JSON.stringify([...alerted]));
+
+          // Vibrate mobile automatically (no user toggle required)
+          if ("vibrate" in navigator) {
+            navigator.vibrate([400, 150, 400, 150, 600]);
+          }
+          document.getElementById("vibeText").textContent = `Time to study ${p.subject} (${p.start} - ${p.end})`;
+          document.getElementById("vibeAlert").classList.remove("hidden");
+        }
+      });
+    }
+    setInterval(checkStudyAlarms, 15000);
+    checkStudyAlarms();
+
+    // Logs & Materials
     function renderLogs(logs) {
       const body = document.getElementById("historyBody");
       const totalHrs = logs.reduce((sum, l) => sum + (Number(l.hours) || 0), 0);
@@ -212,12 +634,12 @@
     function renderMaterials(materials) {
       const grid = document.getElementById("materialsGrid");
       if (!materials.length) {
-        grid.innerHTML = `<p class="muted">No materials uploaded yet.</p>`;
+        grid.innerHTML = `<p class="muted">No materials uploaded for your selected subjects yet.</p>`;
         return;
       }
       grid.innerHTML = materials.map(m => `
         <div class="material-card">
-          <span class="badge">${m.type} • ${m.subject}</span>
+          <span class="badge">${m.type} &bull; ${m.subject}</span>
           <strong>${m.title}</strong>
           ${m.type.toLowerCase() === "image" ? `<img src="${m.url}" alt="${m.title}" />` : ""}
           <a href="${m.url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open ${m.type}</a>
