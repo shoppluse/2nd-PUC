@@ -108,7 +108,47 @@
       font-size: 1.2rem; font-weight: 700; cursor: pointer; padding: 0 4px;
     }
 
+    /* Notes Subject Series Grid */
+    .notes-subject-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .notes-sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border: 1px solid var(--primary-border);
+      background: var(--primary-light);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .notes-sub-row:hover {
+      border-color: var(--primary);
+      background: #FFEDD5;
+    }
+    .notes-sub-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--text);
+    }
+    .notes-sub-count {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: #fff;
+      border: 1px solid var(--primary-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
     /* Calendar UI */
+    .cal-swipe-area {
+      touch-action: pan-y;
+      user-select: none;
+    }
     .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
     .cal-day-name { font-size: 0.72rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
@@ -119,10 +159,18 @@
     }
     .cal-cell.empty { background: transparent; cursor: default; }
     .cal-cell.exam-day { background: #FB923C; color: #fff; font-weight: 800; }
+    .cal-cell.good-day { background: #16A34A; color: #fff; font-weight: 800; }
+    .cal-cell.zero-day { background: #DC2626; color: #fff; font-weight: 700; }
     .cal-cell.selected-day { border-color: #C2410C; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35); }
     .cal-cell.today-day { border-color: var(--primary-dark); }
-    .cal-legend { display: flex; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; align-items: center; }
-    .legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #FB923C; margin-right: 5px; vertical-align: middle; }
+    .cal-legend {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem;
+      color: var(--muted); margin-top: 10px; align-items: center;
+    }
+    .legend-dot {
+      display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+      margin-right: 5px; vertical-align: middle;
+    }
 
     /* Modal for 60D Badge (About + Logout) */
     .modal-backdrop {
@@ -158,6 +206,7 @@
     <nav class="nav-links">
       <button type="button" id="navDashboard" onclick="showSection('dashboard')" style="background:var(--primary);color:#fff;border-color:var(--primary);">Dashboard</button>
       <button type="button" id="navPlan" onclick="showSection('plan')">Plan my study</button>
+      <button type="button" id="navNotes" onclick="showSection('notes')">Notes</button>
       <button type="button" id="navProgress" onclick="showSection('progress')">Study Progress</button>
     </nav>
   </header>
@@ -172,12 +221,6 @@
         <div class="timer-label" id="timerLabel">Next Study Session</div>
         <div class="timer-value" id="timerValue">Loading...</div>
         <button type="button" class="timer-btn hidden" id="planTodayBtn" onclick="showSection('plan')">Plan today's Study</button>
-      </div>
-
-      <!-- Pending box kept hidden since all unconfirmed plans stay inside Planned Study Time -->
-      <div id="pendingBox" class="card hidden" style="border:1.5px solid #F97316;padding:14px;">
-        <h2 style="font-size:0.95rem;color:var(--primary-dark);margin-bottom:8px;">Session Finished &mdash; Add to Progress</h2>
-        <div id="pendingList"></div>
       </div>
 
       <!-- 2. Compact Exam Timetable -->
@@ -211,7 +254,7 @@
 
     <!-- ==================== SECTION 2: PLAN MY STUDY ==================== -->
     <section id="secPlan" class="hidden">
-      <div class="card card-accent">
+      <div class="card card-accent cal-swipe-area" id="calSwipeCard">
         <div class="cal-header">
           <button type="button" class="btn btn-outline btn-sm" onclick="changeMonth(-1)">&larr;</button>
           <h2 id="calMonthTitle" style="margin:0;">Calendar</h2>
@@ -223,9 +266,12 @@
         </div>
         <div class="cal-grid" id="calBody"></div>
         <div class="cal-legend">
-          <span><span class="legend-dot"></span>Exam Date</span>
+          <span><span class="legend-dot" style="background:#FB923C;"></span>Exam Date</span>
+          <span><span class="legend-dot" style="background:#16A34A;"></span>6+ hrs</span>
+          <span><span class="legend-dot" style="background:#DC2626;"></span>0 hrs</span>
           <span id="examOnSelectedNote" style="color:var(--primary-dark);font-weight:700;"></span>
         </div>
+        <p class="muted" style="margin-top:6px;font-size:0.74rem;text-align:center;">Swipe left or right to change month</p>
       </div>
 
       <div class="card">
@@ -254,7 +300,28 @@
       </div>
     </section>
 
-    <!-- ==================== SECTION 3: STUDY PROGRESS ==================== -->
+    <!-- ==================== SECTION 3: NOTES (6 SELECTED SUBJECTS IN SERIES) ==================== -->
+    <section id="secNotes" class="hidden">
+      <!-- Subject List View -->
+      <div id="notesSubjectsView" class="card card-accent">
+        <h2>Notes &mdash; Your 6 Subjects</h2>
+        <p class="muted" style="margin-bottom:12px;">Tap a subject to view PDFs and images uploaded for it.</p>
+        <div id="notesSubjectList" class="notes-subject-list">
+          <p class="muted">Loading your subjects...</p>
+        </div>
+      </div>
+
+      <!-- Single Subject Notes View -->
+      <div id="notesDetailView" class="card card-accent hidden">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="backToNotesSubjects()">&larr; Back</button>
+          <h2 id="notesDetailTitle" style="margin:0;">Subject Notes</h2>
+        </div>
+        <div id="subjectMaterialsGrid" class="materials-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: STUDY PROGRESS ==================== -->
     <section id="secProgress" class="hidden">
       <div class="card card-accent">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
@@ -286,13 +353,6 @@
           </div>
           <button type="submit" class="btn">Save Progress</button>
         </form>
-      </div>
-
-      <div class="card">
-        <h2>Study Materials (For Your Selected Subjects)</h2>
-        <div id="materialsGrid" class="materials-grid">
-          <p class="muted">No materials uploaded for your subjects yet.</p>
-        </div>
       </div>
 
       <div class="card">
@@ -341,7 +401,8 @@
     let currentLogs = [];
     let studentSubjects = [];
     let sortedExams = [];
-    let studyPlans = []; // Synced from Google Sheets across both devices
+    let studyPlans = [];
+    let studentMaterials = []; // Filtered strictly to student's 6 selected subjects
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -351,6 +412,7 @@
     document.getElementById("greetingTitle").textContent = "Hi, " + (currentSession.username || "Student");
     document.getElementById("logDate").value = selectedDateStr;
     document.getElementById("planDate").value = selectedDateStr;
+    document.getElementById("planDate").min = selectedDateStr;
 
     function openAppModal() { document.getElementById("appModal").classList.remove("hidden"); }
     function closeAppModal() { document.getElementById("appModal").classList.add("hidden"); }
@@ -358,11 +420,13 @@
     function showSection(name) {
       document.getElementById("secDashboard").classList.toggle("hidden", name !== "dashboard");
       document.getElementById("secPlan").classList.toggle("hidden", name !== "plan");
+      document.getElementById("secNotes").classList.toggle("hidden", name !== "notes");
       document.getElementById("secProgress").classList.toggle("hidden", name !== "progress");
 
       const btns = {
         dashboard: document.getElementById("navDashboard"),
         plan: document.getElementById("navPlan"),
+        notes: document.getElementById("navNotes"),
         progress: document.getElementById("navProgress")
       };
       Object.entries(btns).forEach(([key, btn]) => {
@@ -371,6 +435,7 @@
         btn.style.borderColor = key === name ? "var(--primary)" : "var(--primary-border)";
       });
       if (name === "plan") renderCalendar();
+      if (name === "notes") backToNotesSubjects();
     }
 
     async function loadDashboardData() {
@@ -390,7 +455,7 @@
           return;
         }
 
-        // Safety guard: filter out any stray ISO timestamp strings so timetable stays clean
+        // Safety guard against stray timestamp strings
         studentSubjects = (res.profile.subjects || []).filter(s => !/\d{4}-\d{2}-\d{2}T/.test(s));
         sortedExams = sortSubjectsByExamDate(studentSubjects);
         studyPlans = Array.isArray(res.studyPlans) ? res.studyPlans : [];
@@ -403,11 +468,12 @@
         currentLogs = res.logs || [];
         renderLogs(currentLogs);
 
+        // Strictly filter admin materials to ONLY subjects the student selected
         const allowedSet = new Set(studentSubjects.map(s => s.trim().toLowerCase()));
-        const filtered = (res.materials || []).filter(m =>
+        studentMaterials = (res.materials || []).filter(m =>
           allowedSet.has(String(m.subject || "").trim().toLowerCase())
         );
-        renderMaterials(filtered);
+        renderNotesSubjects();
         renderCalendar();
       } catch {
         showMsg("dashMsg", "Could not load data from Google Sheets.", true);
@@ -457,11 +523,61 @@
       document.getElementById("planSubject").innerHTML = opts;
     }
 
-    // Keep ALL unconfirmed plans visible until user clicks "Confirm & Add"
+    // ==================== NOTES TAB (6 SUBJECTS IN SERIES) ====================
+    function renderNotesSubjects() {
+      const wrap = document.getElementById("notesSubjectList");
+      if (!sortedExams.length) {
+        wrap.innerHTML = `<p class="muted">No subjects selected.</p>`;
+        return;
+      }
+      wrap.innerHTML = sortedExams.map(s => {
+        const count = studentMaterials.filter(
+          m => String(m.subject || "").trim().toLowerCase() === s.name.toLowerCase()
+        ).length;
+        return `
+          <div class="notes-sub-row" onclick="openSubjectNotes('${s.name.replace(/'/g, "\\'")}')">
+            <div>
+              <div class="notes-sub-title">${s.name}</div>
+              <div class="tt-pill-date">Exam: ${s.label.split(" (")[0]}</div>
+            </div>
+            <span class="notes-sub-count">${count} ${count === 1 ? "file" : "files"} &rarr;</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openSubjectNotes(subjectName) {
+      document.getElementById("notesSubjectsView").classList.add("hidden");
+      document.getElementById("notesDetailView").classList.remove("hidden");
+      document.getElementById("notesDetailTitle").textContent = subjectName + " Notes";
+
+      const list = studentMaterials.filter(
+        m => String(m.subject || "").trim().toLowerCase() === subjectName.toLowerCase()
+      );
+      const grid = document.getElementById("subjectMaterialsGrid");
+      if (!list.length) {
+        grid.innerHTML = `<p class="muted">No notes uploaded for ${subjectName} yet.</p>`;
+        return;
+      }
+      grid.innerHTML = list.map(m => `
+        <div class="material-card">
+          <span class="badge">${m.type}</span>
+          <strong>${m.title}</strong>
+          ${m.type.toLowerCase() === "image" ? `<img src="${m.url}" alt="${m.title}" />` : ""}
+          <a href="${m.url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open ${m.type}</a>
+        </div>
+      `).join("");
+    }
+
+    function backToNotesSubjects() {
+      document.getElementById("notesDetailView").classList.add("hidden");
+      document.getElementById("notesSubjectsView").classList.remove("hidden");
+    }
+
+    // ==================== PLANS & TIMER ====================
     function renderPlansAndPending() {
       const nowMs = Date.now();
       const unlogged = studyPlans.filter(p => !p.logged);
-
       const plannedList = document.getElementById("plannedList");
       if (!unlogged.length) {
         plannedList.innerHTML = `<p class="muted">No upcoming study sessions planned.</p>`;
@@ -486,12 +602,8 @@
           `;
         }).join("");
       }
-
-      const pendingBox = document.getElementById("pendingBox");
-      if (pendingBox) pendingBox.classList.add("hidden");
     }
 
-    // Live Countdown Timer to next study session
     function updateTimer() {
       const nowMs = Date.now();
       const upcoming = studyPlans
@@ -529,7 +641,6 @@
       checkStudyAlarms();
     }, 1000);
 
-    // Add finished planned session directly into Study Progress and remove from dashboard
     async function addPendingToProgress(planId) {
       const p = studyPlans.find(x => x.id === planId);
       if (!p) return;
@@ -559,14 +670,28 @@
       }
     }
 
+    // Block saving study plans for any time that has already passed
     async function saveStudyPlan(e) {
       e.preventDefault();
+      const date = document.getElementById("planDate").value;
+      const start = document.getElementById("planStart").value;
+      const end = document.getElementById("planEnd").value;
+      const startMs = new Date(`${date}T${start}:00`).getTime();
+      const endMs = new Date(`${date}T${end}:00`).getTime();
+
+      if (startMs <= Date.now()) {
+        return showMsg("dashMsg", "Cannot schedule a study plan in the past. Please pick a future time.", true);
+      }
+      if (endMs <= startMs) {
+        return showMsg("dashMsg", "End time must be after start time.", true);
+      }
+
       const plan = {
         id: "P_" + Date.now(),
-        date: document.getElementById("planDate").value,
+        date,
         subject: document.getElementById("planSubject").value,
-        start: document.getElementById("planStart").value,
-        end: document.getElementById("planEnd").value,
+        start,
+        end,
         logged: false
       };
       studyPlans.push(plan);
@@ -603,7 +728,7 @@
       });
     }
 
-    // Calendar Logic
+    // ==================== SWIPEABLE CALENDAR WITH GREEN/RED/ORANGE ====================
     function changeMonth(delta) {
       calMonth += delta;
       if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -611,21 +736,51 @@
       renderCalendar();
     }
 
+    // Touch swipe left/right on calendar
+    let touchStartX = 0;
+    const calSwipeCard = document.getElementById("calSwipeCard");
+    calSwipeCard.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    calSwipeCard.addEventListener("touchend", (e) => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 45) {
+        changeMonth(diff < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
     function renderCalendar() {
       const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
       document.getElementById("calMonthTitle").textContent = `${monthNames[calMonth]} ${calYear}`;
       const firstDay = new Date(calYear, calMonth, 1).getDay();
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
       const todayStr = new Date().toISOString().split("T")[0];
+
       const examMap = {};
       sortedExams.forEach(ex => { examMap[ex.date] = ex.name; });
+
+      // Total hours studied per date
+      const hoursByDate = {};
+      currentLogs.forEach(l => {
+        const d = String(l.date || "").trim();
+        hoursByDate[d] = (hoursByDate[d] || 0) + (Number(l.hours) || 0);
+      });
 
       let html = "";
       for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty"></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const cls = ["cal-cell"];
-        if (examMap[dateStr]) cls.push("exam-day");
+        const hrs = hoursByDate[dateStr] || 0;
+
+        if (examMap[dateStr]) {
+          cls.push("exam-day");
+        } else if (hrs > 6) {
+          cls.push("good-day");
+        } else if (dateStr < todayStr && hrs === 0) {
+          cls.push("zero-day");
+        }
+
         if (dateStr === selectedDateStr) cls.push("selected-day");
         if (dateStr === todayStr) cls.push("today-day");
         html += `<div class="${cls.join(" ")}" onclick="selectCalDate('${dateStr}')">${d}</div>`;
@@ -640,6 +795,7 @@
       renderCalendar();
     }
 
+    // ==================== LOGS & EXPORT ====================
     function renderLogs(logs) {
       const body = document.getElementById("historyBody");
       const totalHrs = logs.reduce((sum, l) => sum + (Number(l.hours) || 0), 0);
@@ -658,22 +814,6 @@
           <td>${l.hours}</td>
           <td>${l.notes || "-"}</td>
         </tr>
-      `).join("");
-    }
-
-    function renderMaterials(materials) {
-      const grid = document.getElementById("materialsGrid");
-      if (!materials.length) {
-        grid.innerHTML = `<p class="muted">No materials uploaded for your selected subjects yet.</p>`;
-        return;
-      }
-      grid.innerHTML = materials.map(m => `
-        <div class="material-card">
-          <span class="badge">${m.type} &bull; ${m.subject}</span>
-          <strong>${m.title}</strong>
-          ${m.type.toLowerCase() === "image" ? `<img src="${m.url}" alt="${m.title}" />` : ""}
-          <a href="${m.url}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Open ${m.type}</a>
-        </div>
       `).join("");
     }
 
