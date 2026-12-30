@@ -3,7 +3,7 @@
   "name": "60-Day Study Tracker",
   "short_name": "Study60D",
   "description": "Student-friendly 60-day exam preparation and study progress tracker.",
-  "start_url": "./index.html",
+  "start_url": "./login.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
