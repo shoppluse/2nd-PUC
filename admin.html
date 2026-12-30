@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Study Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="brand">
+      <span class="brand-badge">ADMIN</span>
+      <span>Study Tracker</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html">Student Portal</a>
+      <a href="admin.html" class="active">Admin Panel</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="adminLoginCard" class="card card-accent" style="max-width:400px;margin:40px auto;">
+      <h2>Admin Unlock</h2>
+      <div id="loginMsg" class="status-msg"></div>
+      <form onsubmit="unlockAdmin(event)">
+        <div class="form-group">
+          <label>Admin PIN</label>
+          <input type="password" id="adminPinInput" placeholder="Enter your Admin PIN (default: 1234)" required />
+        </div>
+        <button type="submit" class="btn" style="width:100%;">Unlock Admin Panel</button>
+      </form>
+    </div>
+
+    <div id="adminDashboard" class="hidden">
+      <div id="adminMsg" class="status-msg"></div>
+
+      <div class="card card-accent">
+        <h2>Publish PDF or Image to All Students</h2>
+        <form onsubmit="publishMaterial(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Title</label>
+              <input type="text" id="matTitle" placeholder="e.g., Accountancy Chapter 1 Notes" required />
+            </div>
+            <div class="form-group">
+              <label>Type</label>
+              <select id="matType">
+                <option value="PDF">PDF</option>
+                <option value="Image">Image</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Subject</label>
+              <input type="text" id="matSubject" placeholder="Accountancy, Economics, etc." required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Direct File URL (Google Drive share link / PDF link / Image URL)</label>
+            <input type="url" id="matUrl" placeholder="https://..." required />
+          </div>
+          <button type="submit" class="btn">Publish Material</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Published Materials</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Subject</th>
+                <th>Link</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminMatBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Registered Students (<span id="userCount">0</span>)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Full Name</th>
+                <th>Dedicated Sheet Tab</th>
+                <th>Last Login</th>
+              </tr>
+            </thead>
+            <tbody id="adminUsersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script>
+    let adminPin = "";
+
+    async function unlockAdmin(e) {
+      e.preventDefault();
+      adminPin = document.getElementById("adminPinInput").value.trim();
+      try {
+        const res = await apiGet({ action: "adminGetUsers", pin: adminPin });
+        if (!res.ok) return showMsg("loginMsg", res.error || "Invalid PIN.", true);
+        document.getElementById("adminLoginCard").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        renderUsers(res.users || []);
+        loadAdminMaterials();
+      } catch {
+        showMsg("loginMsg", "Network error connecting to Apps Script.", true);
+      }
+    }
+
+    function renderUsers(users) {
+      document.getElementById("userCount").textContent = users.length;
+      const body = document.getElementById("adminUsersBody");
+      if (!users.length) {
+        body.innerHTML = `<tr><td colspan="4" class="muted">No students registered yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = users.map(u => `
+        <tr>
+          <td><strong>${u.username}</strong></td>
+          <td>${u.fullName}</td>
+          <td><code>${u.sheetName}</code></td>
+          <td>${u.lastLogin ? new Date(u.lastLogin).toLocaleString() : "-"}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadAdminMaterials() {
+      const res = await apiGet({ action: "getMaterials" });
+      const body = document.getElementById("adminMatBody");
+      const list = res.materials || [];
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="5" class="muted">No materials published yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = list.map(m => `
+        <tr>
+          <td><strong>${m.title}</strong></td>
+          <td>${m.type}</td>
+          <td>${m.subject}</td>
+          <td><a href="${m.url}" target="_blank" rel="noopener">Open</a></td>
+          <td><button class="btn btn-danger btn-sm" onclick="removeMaterial('${m.id}')">Delete</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function publishMaterial(e) {
+      e.preventDefault();
+      const payload = {
+        action: "addMaterial",
+        pin: adminPin,
+        title: document.getElementById("matTitle").value.trim(),
+        type: document.getElementById("matType").value,
+        subject: document.getElementById("matSubject").value.trim(),
+        url: document.getElementById("matUrl").value.trim()
+      };
+      showMsg("adminMsg", "Publishing...");
+      const res = await apiPost(payload);
+      if (!res.ok) return showMsg("adminMsg", res.error || "Failed to publish.", true);
+      showMsg("adminMsg", "Published! Students can now see this on their dashboard.");
+      document.getElementById("matTitle").value = "";
+      document.getElementById("matUrl").value = "";
+      loadAdminMaterials();
+    }
+
+    async function removeMaterial(id) {
+      if (!confirm("Delete this material for all students?")) return;
+      const res = await apiPost({ action: "deleteMaterial", pin: adminPin, id });
+      if (!res.ok) return showMsg("adminMsg", res.error || "Delete failed.", true);
+      showMsg("adminMsg", "Material removed.");
+      loadAdminMaterials();
+    }
+  </script>
+</body>
+</html>
