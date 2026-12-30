@@ -153,14 +153,68 @@
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
     .cal-day-name { font-size: 0.72rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
     .cal-cell {
-      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
-      border-radius: 50%; font-size: 0.86rem; font-weight: 600; cursor: pointer;
-      border: 1.5px solid transparent; background: var(--surface); color: var(--text);
+      position: relative;
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      background: var(--surface);
+      color: var(--text);
+      line-height: 1;
+      gap: 2px;
     }
     .cal-cell.empty { background: transparent; cursor: default; }
     .cal-cell.exam-day { background: #FB923C; color: #fff; font-weight: 800; }
-    .cal-cell.good-day { background: #16A34A; color: #fff; font-weight: 800; }
-    .cal-cell.zero-day { background: #DC2626; color: #fff; font-weight: 700; }
+
+    /* Fancy red wrong mark (no solid red background) */
+    .cal-cell.zero-day {
+      background: #FEF2F2;
+      color: #64748B;
+      border: 1px solid #FECACA;
+    }
+    .cal-mark-x {
+      color: #DC2626;
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    /* At least 1 study log -> green right tick */
+    .cal-cell.tick-day {
+      background: #F0FDF4;
+      color: #166534;
+      border: 1px solid #BBF7D0;
+    }
+    .cal-mark-tick {
+      color: #16A34A;
+      font-size: 0.75rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    /* More than 8 hours -> light green block + star above its head */
+    .cal-cell.star-day {
+      background: #DCFCE7;
+      color: #166534;
+      border: 1.5px solid #22C55E;
+      font-weight: 800;
+    }
+    .cal-star-badge {
+      position: absolute;
+      top: -6px;
+      right: -2px;
+      color: #F59E0B;
+      font-size: 0.82rem;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+      pointer-events: none;
+    }
+
     .cal-cell.selected-day { border-color: #C2410C; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35); }
     .cal-cell.today-day { border-color: var(--primary-dark); }
     .cal-legend {
@@ -266,9 +320,10 @@
         </div>
         <div class="cal-grid" id="calBody"></div>
         <div class="cal-legend">
-          <span><span class="legend-dot" style="background:#FB923C;"></span>Exam Date</span>
-          <span><span class="legend-dot" style="background:#16A34A;"></span>6+ hrs</span>
-          <span><span class="legend-dot" style="background:#DC2626;"></span>0 hrs</span>
+          <span><span class="legend-dot" style="background:#FB923C;"></span>Exam</span>
+          <span><span style="color:#16A34A;font-weight:900;margin-right:3px;">&#10003;</span>Logged</span>
+          <span><span style="color:#F59E0B;margin-right:2px;">&#9733;</span>8+ hrs</span>
+          <span><span style="color:#DC2626;font-weight:800;margin-right:3px;">&#10007;</span>0 hrs</span>
           <span id="examOnSelectedNote" style="color:var(--primary-dark);font-weight:700;"></span>
         </div>
         <p class="muted" style="margin-top:6px;font-size:0.74rem;text-align:center;">Swipe left or right to change month</p>
@@ -302,7 +357,6 @@
 
     <!-- ==================== SECTION 3: NOTES (6 SELECTED SUBJECTS IN SERIES) ==================== -->
     <section id="secNotes" class="hidden">
-      <!-- Subject List View -->
       <div id="notesSubjectsView" class="card card-accent">
         <h2>Notes &mdash; Your 6 Subjects</h2>
         <p class="muted" style="margin-bottom:12px;">Tap a subject to view PDFs and images uploaded for it.</p>
@@ -311,7 +365,6 @@
         </div>
       </div>
 
-      <!-- Single Subject Notes View -->
       <div id="notesDetailView" class="card card-accent hidden">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
           <button type="button" class="btn btn-outline btn-sm" onclick="backToNotesSubjects()">&larr; Back</button>
@@ -402,7 +455,7 @@
     let studentSubjects = [];
     let sortedExams = [];
     let studyPlans = [];
-    let studentMaterials = []; // Filtered strictly to student's 6 selected subjects
+    let studentMaterials = [];
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -455,7 +508,6 @@
           return;
         }
 
-        // Safety guard against stray timestamp strings
         studentSubjects = (res.profile.subjects || []).filter(s => !/\d{4}-\d{2}-\d{2}T/.test(s));
         sortedExams = sortSubjectsByExamDate(studentSubjects);
         studyPlans = Array.isArray(res.studyPlans) ? res.studyPlans : [];
@@ -468,7 +520,6 @@
         currentLogs = res.logs || [];
         renderLogs(currentLogs);
 
-        // Strictly filter admin materials to ONLY subjects the student selected
         const allowedSet = new Set(studentSubjects.map(s => s.trim().toLowerCase()));
         studentMaterials = (res.materials || []).filter(m =>
           allowedSet.has(String(m.subject || "").trim().toLowerCase())
@@ -523,7 +574,7 @@
       document.getElementById("planSubject").innerHTML = opts;
     }
 
-    // ==================== NOTES TAB (6 SUBJECTS IN SERIES) ====================
+    // ==================== NOTES TAB ====================
     function renderNotesSubjects() {
       const wrap = document.getElementById("notesSubjectList");
       if (!sortedExams.length) {
@@ -670,7 +721,6 @@
       }
     }
 
-    // Block saving study plans for any time that has already passed
     async function saveStudyPlan(e) {
       e.preventDefault();
       const date = document.getElementById("planDate").value;
@@ -728,7 +778,7 @@
       });
     }
 
-    // ==================== SWIPEABLE CALENDAR WITH GREEN/RED/ORANGE ====================
+    // ==================== SWIPEABLE CALENDAR WITH TICK / STAR / X ====================
     function changeMonth(delta) {
       calMonth += delta;
       if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -736,7 +786,6 @@
       renderCalendar();
     }
 
-    // Touch swipe left/right on calendar
     let touchStartX = 0;
     const calSwipeCard = document.getElementById("calSwipeCard");
     calSwipeCard.addEventListener("touchstart", (e) => {
@@ -759,11 +808,12 @@
       const examMap = {};
       sortedExams.forEach(ex => { examMap[ex.date] = ex.name; });
 
-      // Total hours studied per date
       const hoursByDate = {};
+      const countByDate = {};
       currentLogs.forEach(l => {
         const d = String(l.date || "").trim();
         hoursByDate[d] = (hoursByDate[d] || 0) + (Number(l.hours) || 0);
+        countByDate[d] = (countByDate[d] || 0) + 1;
       });
 
       let html = "";
@@ -772,18 +822,25 @@
         const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const cls = ["cal-cell"];
         const hrs = hoursByDate[dateStr] || 0;
+        const count = countByDate[dateStr] || 0;
+        let inner = `<span>${d}</span>`;
 
         if (examMap[dateStr]) {
           cls.push("exam-day");
-        } else if (hrs > 6) {
-          cls.push("good-day");
-        } else if (dateStr < todayStr && hrs === 0) {
+        } else if (hrs > 8) {
+          cls.push("star-day");
+          inner = `<span class="cal-star-badge">&#9733;</span><span>${d}</span><span class="cal-mark-tick">&#10003;</span>`;
+        } else if (count >= 1) {
+          cls.push("tick-day");
+          inner = `<span>${d}</span><span class="cal-mark-tick">&#10003;</span>`;
+        } else if (dateStr < todayStr) {
           cls.push("zero-day");
+          inner = `<span>${d}</span><span class="cal-mark-x">&#10007;</span>`;
         }
 
         if (dateStr === selectedDateStr) cls.push("selected-day");
         if (dateStr === todayStr) cls.push("today-day");
-        html += `<div class="${cls.join(" ")}" onclick="selectCalDate('${dateStr}')">${d}</div>`;
+        html += `<div class="${cls.join(" ")}" onclick="selectCalDate('${dateStr}')">${inner}</div>`;
       }
       document.getElementById("calBody").innerHTML = html;
       document.getElementById("examOnSelectedNote").textContent = examMap[selectedDateStr] ? `Exam: ${examMap[selectedDateStr]}` : "";
